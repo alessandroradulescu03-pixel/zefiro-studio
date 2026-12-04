@@ -11,6 +11,7 @@ import { QUOTE_STATUS, isArchived } from '../config/domain.js';
 import { ACTIVE_PROJECTS, OPEN_REQUESTS } from '../config/crm.js';
 import { getRecentActivity } from './activity-service.js';
 import { daysFromToday } from '../utils/format.js';
+import { rankTasks } from './priority-service.js';
 
 const DEADLINE_WINDOW_DAYS = 30;
 const DEADLINE_LIMIT = 6;
@@ -20,7 +21,7 @@ export async function getDashboardData() {
   limitDate.setDate(limitDate.getDate() + DEADLINE_WINDOW_DAYS);
   const until = limitDate.toISOString().slice(0, 10);
 
-  const [clients, openRequests, activeProjects, openTasks, totalProjects, projects, tasks, reminders, quotes, recent] = await Promise.all([
+  const [clients, openRequests, activeProjects, openTasks, totalProjects, projects, tasks, reminders, quotes, recent, openTaskRows] = await Promise.all([
     count('clients', { status: 'neq.archiviato' }),
     count('requests', { status: `in.(${OPEN_REQUESTS.join(',')})` }),
     count('projects', { status: `in.(${ACTIVE_PROJECTS.join(',')})` }),
@@ -31,6 +32,7 @@ export async function getDashboardData() {
     list('reminders', { select: 'id,title,remind_at', done: 'eq.false', remind_at: `lte.${limitDate.toISOString()}`, order: 'remind_at.asc', limit: '20' }),
     getAll(STORES.QUOTES).catch(() => []),
     getRecentActivity(6).catch(() => []),
+    list('tasks', { select: 'id,title,description,status,priority,due_date,created_at,project:projects(id,name,due_date),client:clients(id,name)', status: 'neq.fatto', limit: '1000' }),
   ]);
 
   const deadlines = collectDeadlines({ projects, tasks, reminders, quotes });
@@ -40,6 +42,7 @@ export async function getDashboardData() {
     deadlines,
     overdue: deadlines.filter((d) => d.days < 0).length,
     recent,
+    focus: rankTasks(openTaskRows),
   };
 }
 

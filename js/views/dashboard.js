@@ -3,7 +3,9 @@
  * Si aggiorna automaticamente quando cambia il database o il profilo.
  */
 
-import { html, render } from '../utils/dom.js';
+import { html, render, on } from '../utils/dom.js';
+import { focusCard } from './tasks.js';
+import { editTask, toggleTask } from '../services/crm-service.js';
 import { onChange } from '../core/database.js';
 import { onDataChange } from '../core/api.js';
 import { appState } from '../core/state.js';
@@ -59,12 +61,27 @@ export default {
       if (s.profile !== prev.profile || s.studio !== prev.studio) draw();
     });
 
+    // azioni del riquadro "Cosa fare adesso"
+    const findTask = (id) => data?.focus?.find((t) => t.id === id);
+    const act = (fn) => async (...args) => { try { await fn(...args); } catch (err) { toast.error(err.message); } };
+    const offActions = [
+      on(container, 'click', '[data-action="edit"]', act((_e, el) => editTask(findTask(el.dataset.id)))),
+      on(container, 'click', '[data-action="toggle"]', act(async (_e, el) => {
+        const t = findTask(el.dataset.id);
+        if (!t) return;
+        el.classList.add('is-done');
+        await toggleTask(t);
+        toast.success(`Fatto: ${t.title} ✔`);
+      })),
+    ];
+
     return () => {
       disposed = true;
       clearTimeout(pending);
       offDb();
       offApi();
       offState();
+      offActions.forEach((off) => off());
     };
   },
 };
@@ -77,6 +94,7 @@ function template(state, data) {
     <div class="dash view-enter">
       ${hero(state, name, data)}
       ${statsGrid(data)}
+      ${data ? focusCard(data.focus, { compact: true }) : ''}
       ${data ? onboarding(state, data) : ''}
       <div class="dash-grid">
         ${deadlinesCard(data)}

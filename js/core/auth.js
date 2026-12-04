@@ -87,6 +87,22 @@ export async function getAccessToken({ force = false } = {}) {
 /** Email dell'utente collegato. */
 export const currentEmail = () => readSession()?.email || '';
 
+/** Id dell'utente collegato (dal token: campo "sub"). Serve per la cartella degli allegati. */
+export function currentUserId() {
+  const token = readSession()?.access;
+  if (!token) return '';
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '='))).sub || '';
+  } catch { return ''; }
+}
+
+/** Cancella la copia offline dei dati (all'uscita o a sessione scaduta). */
+export const OFFLINE_CACHE = 'zefiro-dati-offline';
+function clearOfflineCopy() {
+  try { if ('caches' in window) caches.delete(OFFLINE_CACHE); } catch { /* niente da fare */ }
+}
+
 /**
  * Controlla con Supabase che il token sia autentico e appartenga a un utente
  * abilitato. Una sessione inventata o revocata viene scartata.
@@ -110,6 +126,7 @@ async function verifyWithServer(s) {
 /** Sessione scaduta mentre l'app è aperta: si torna al login. */
 export function sessionExpired() {
   writeSession(null);
+  clearOfflineCopy();
   location.reload();
 }
 
@@ -124,6 +141,7 @@ export async function signIn(email, password) {
 export async function signOut() {
   const s = readSession();
   writeSession(null);
+  clearOfflineCopy();
   if (s?.access) {
     fetch(`${base()}/logout`, { method: 'POST', headers: { apikey: AUTH.key, Authorization: `Bearer ${s.access}` } }).catch(() => {});
   }

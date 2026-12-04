@@ -19,6 +19,7 @@ import { mountTopbar } from './components/topbar.js';
 import { toast } from './components/toast.js';
 import { requireLogin } from './core/auth.js';
 import { mountMotto } from './components/motto.js';
+import { mountOfflineBar } from './components/offline-bar.js';
 
 const MOBILE_QUERY = '(max-width: 760px)';
 
@@ -90,7 +91,33 @@ function bindLayoutEvents() {
   });
 }
 
+/* ---------------- Schermo fisso su telefono (niente zoom) ---------------- */
+
+function lockZoom() {
+  // Safari su iPhone ignora user-scalable=no: blocchiamo pizzico e doppio tocco a mano
+  const stop = (event) => event.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, stop, { passive: false }));
+  document.addEventListener('touchmove', (event) => {
+    if (event.touches.length > 1 || (event.scale && event.scale !== 1)) event.preventDefault();
+  }, { passive: false });
+  // il doppio tocco è già disattivato dal CSS (touch-action: manipulation)
+}
+
+/* ---------------- Uso offline (app installabile) ---------------- */
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (location.protocol !== 'https:' && !local) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[offline] service worker', err));
+  });
+}
+
 /* ---------------- Avvio ---------------- */
+
+lockZoom();
+registerServiceWorker();
 
 async function boot() {
   // Il gestionale parte solo dopo l'accesso
@@ -105,6 +132,7 @@ async function boot() {
   mountSidebar(els.sidebar);
   mountTopbar(els.topbar);
   mountMotto();
+  mountOfflineBar(document.getElementById('offline-bar'));
 
   try {
     await openDatabase();

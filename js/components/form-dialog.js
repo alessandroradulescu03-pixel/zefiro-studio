@@ -6,16 +6,22 @@
  *   fields: [{ name: 'name', label: 'Nome', required: true }, …],
  *   values: { name: '' },
  *   onSubmit: async (values) => insert('clients', values),   // se lancia un errore la finestra resta aperta
+ *   extra: (slot) => ({ commit: async (saved) => {…} }),     // sezione aggiuntiva (es. allegati), non deve lanciare errori
  * });
  * Restituisce il risultato di onSubmit, oppure null se annullato.
  *
  * Tipi di campo: text, email, tel, url, textarea, select, date, datetime, number, checkbox.
+ * Opzioni extra:
+ *   select   + searchable: true  → tendina con ricerca (per elenchi lunghi: clienti, progetti…)
+ *   select   + onPick(value, api, option) → reagisce alla scelta (api.set(nome, valore, nota))
+ *   textarea + bullets: true     → ogni "a capo" crea un nuovo punto elenco
  */
 
 import { html } from '../utils/dom.js';
 import { icon } from './icons.js';
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]';
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [href]';
+const BULLET = '• ';
 let seq = 0;
 
 /* ---- conversioni tra valori del database e campi del modulo ---- */
@@ -33,7 +39,8 @@ function fieldValue(f, v) {
 }
 function readValue(f, el) {
   if (f.type === 'checkbox') return el.checked;
-  const raw = el.value.trim();
+  let raw = el.value.trim();
+  if (f.bullets) raw = cleanBullets(raw);
   if (f.type === 'number') return raw === '' ? null : Number(raw.replace(',', '.'));
   if (f.type === 'date') return raw || null;
   if (f.type === 'datetime') return raw ? new Date(raw).toISOString() : null;
@@ -41,11 +48,32 @@ function readValue(f, el) {
   return raw;
 }
 
+/** Toglie i punti elenco rimasti vuoti. */
+function cleanBullets(text) {
+  return text.split('\n').filter((line) => line.trim() !== '•').join('\n').trim();
+}
+
+/** Testo semplificato per la ricerca (minuscole, senza accenti). */
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
 function control(f, id, value) {
   const common = { id, name: f.name };
   if (f.type === 'textarea') {
-    return html`<textarea class="textarea" id="${common.id}" name="${common.name}" rows="${f.rows || 4}"
+    return html`<textarea class="textarea ${f.bullets ? 'textarea--bullets' : ''}" id="${common.id}" name="${common.name}" rows="${f.rows || 4}"
       maxlength="${f.maxLength || 10000}" placeholder="${f.placeholder || ''}" ${f.required ? 'required' : ''}>${value}</textarea>`;
+  }
+  if (f.type === 'select' && f.searchable) {
+    const current = (f.options || []).find((o) => String(o.value) === value);
+    return html`
+      <div class="combo" data-combo="${f.name}">
+        <input type="hidden" name="${common.name}" value="${current ? value : ''}">
+        <span class="combo__icon">${icon('search', 'icon--sm')}</span>
+        <input class="input combo__input" id="${common.id}" type="text" value="${current?.label || ''}"
+          placeholder="${f.placeholder || 'Cerca o scegli…'}" autocomplete="off" autocapitalize="off" spellcheck="false"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${common.id}-list">
+        <button type="button" class="combo__clear" data-combo-clear aria-label="Svuota" ${current ? '' : 'hidden'}>${icon('x', 'icon--sm')}</button>
+        <ul class="combo__list" id="${common.id}-list" role="listbox" hidden></ul>
+      </div>`;
   }
   if (f.type === 'select') {
     return html`<select class="select" id="${common.id}" name="${common.name}" ${f.required ? 'required' : ''}>
@@ -63,7 +91,139 @@ function control(f, id, value) {
     placeholder="${f.placeholder || ''}" autocomplete="${f.autocomplete || 'off'}" ${f.inputmode ? html`inputmode="${f.inputmode}"` : ''}>`;
 }
 
-export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields, values = {}, onSubmit }) {
+/* ---------------- Elenco puntato automatico ---------------- */
+
+function setupBullets(ta) {
+  const caretToEnd = () => { const n = ta.value.length; ta.setSelectionRange(n, n); };
+
+  // Campo vuoto: si parte già con il primo punto
+  ta.addEventListener('focus', () => {
+    if (!ta.value.trim()) { ta.value = BULLET; requestAnimationFrame(caretToEnd); }
+  });
+  ta.addEventListener('blur', () => { if (ta.value.trim() === '•') ta.value = ''; });
+
+  // Si lavora DOPO l'inserimento dell'a capo: funziona anche con le tastiere di iPhone e Android
+  ta.addEventListener('input', (event) => {
+    if (ta.selectionStart !== ta.selectionEnd) return;
+    const type = event.inputType || '';
+    const pos = ta.selectionStart;
+    const isBreak = type === 'insertLineBreak' || type === 'insertParagraph'
+      || (type.startsWith('insert') && type !== 'insertFromPaste' && ta.value[pos - 1] === '\n');
+    if (!isBreak) return;
+
+    const before = ta.value.slice(0, pos - 1);             // testo prima dell'a capo appena inserito
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const prevLine = before.slice(lineStart);
+
+    if (prevLine.trim() === '•') {
+      // Punto vuoto + Invio = fine elenco: tolgo il punto vuoto e l'a capo
+      ta.setRangeText('', lineStart, pos, 'end');
+    } else {
+      ta.setRangeText(BULLET, pos, pos, 'end');
+    }
+  });
+}
+
+/* ---------------- Tendina con ricerca ---------------- */
+
+function setupCombo(root, f, onChange) {
+  const hidden = root.querySelector('input[type="hidden"]');
+  const input = root.querySelector('.combo__input');
+  const listEl = root.querySelector('.combo__list');
+  const clearBtn = root.querySelector('[data-combo-clear]');
+  const options = f.options || [];
+  let shown = [];
+  let active = -1;
+
+  const selected = () => options.find((o) => String(o.value) === hidden.value) || null;
+
+  const draw = (query) => {
+    const words = norm(query).split(/\s+/).filter(Boolean);
+    shown = options.filter((o) => {
+      const text = norm(`${o.label} ${o.hint || ''}`);
+      return words.every((w) => text.includes(w));
+    });
+    const rows = [];
+    if (f.nullable && !words.length) rows.push(html`<li class="combo__opt combo__opt--empty" role="option" data-i="-1">${f.emptyLabel || '— Nessuno —'}</li>`);
+    shown.slice(0, 80).forEach((o, i) => rows.push(html`
+      <li class="combo__opt ${String(o.value) === hidden.value ? 'is-selected' : ''}" role="option" data-i="${i}"
+        aria-selected="${String(String(o.value) === hidden.value)}">
+        <span class="combo__label">${o.label}</span>${o.hint ? html`<span class="combo__hint">${o.hint}</span>` : ''}
+      </li>`));
+    if (!rows.length) rows.push(html`<li class="combo__none">Nessun risultato per “${query}”</li>`);
+    listEl.innerHTML = String(html`${rows}`);
+    active = -1;
+  };
+
+  const open = (query = '') => {
+    draw(query);
+    listEl.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    root.classList.add('is-open');
+  };
+  const close = () => {
+    listEl.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    root.classList.remove('is-open');
+  };
+
+  const set = (value, { silent = false } = {}) => {
+    const opt = options.find((o) => String(o.value) === String(value ?? '')) || null;
+    hidden.value = opt ? String(opt.value) : '';
+    input.value = opt?.label || '';
+    clearBtn.hidden = !opt;
+    if (!silent) onChange(hidden.value || null, opt);
+  };
+
+  const pick = (i) => {
+    set(i === -1 ? '' : shown[i]?.value ?? '');
+    close();
+  };
+
+  const highlight = (i) => {
+    const items = [...listEl.querySelectorAll('.combo__opt')];
+    if (!items.length) return;
+    active = (i + items.length) % items.length;
+    items.forEach((el, idx) => el.classList.toggle('is-active', idx === active));
+    items[active].scrollIntoView({ block: 'nearest' });
+  };
+
+  input.addEventListener('focus', () => { input.select(); open(''); });
+  input.addEventListener('click', () => { if (listEl.hidden) open(''); });
+  input.addEventListener('input', () => open(input.value));
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown') { event.preventDefault(); if (listEl.hidden) open(''); highlight(active + 1); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); highlight(active - 1); }
+    else if (event.key === 'Enter') {
+      if (listEl.hidden) return;
+      event.preventDefault();
+      const items = [...listEl.querySelectorAll('.combo__opt')];
+      const el = items[active >= 0 ? active : 0];
+      if (el) pick(Number(el.dataset.i));
+    } else if (event.key === 'Escape' && !listEl.hidden) {
+      event.preventDefault(); close(); input.value = selected()?.label || '';
+    }
+  });
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (root.contains(document.activeElement)) return;
+      close();
+      if (!input.value.trim()) { if (hidden.value) set(''); }   // testo cancellato = nessuna scelta
+      else input.value = selected()?.label || '';             // testo a metà = torna alla scelta attuale
+    }, 150);
+  });
+  // pointerdown annullato: il campo non perde il focus mentre si tocca la lista (mouse e dito)
+  listEl.addEventListener('pointerdown', (event) => event.preventDefault());
+  listEl.addEventListener('click', (event) => {
+    const li = event.target.closest('.combo__opt');
+    if (li) pick(Number(li.dataset.i));
+  });
+  clearBtn.addEventListener('click', () => { set(''); input.focus(); });
+
+  return { set };
+}
+
+export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields, values = {}, onSubmit, extra = null }) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     const previouslyFocused = document.activeElement;
@@ -88,10 +248,11 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
                 <div class="field ${f.full || f.type === 'textarea' ? 'field--full' : ''}">
                   ${f.type === 'checkbox' ? '' : html`<label class="field__label" for="${id}">${f.label}${f.required ? html` <span class="req" aria-hidden="true">*</span>` : ''}</label>`}
                   ${control(f, id, f.type === 'checkbox' ? String(Boolean(values[f.name])) : fieldValue(f, values[f.name] ?? f.default))}
-                  ${f.hint ? html`<p class="field__hint">${f.hint}</p>` : ''}
+                  <p class="field__hint" data-hint="${f.name}" ${f.hint ? '' : 'hidden'}>${f.hint || ''}</p>
                 </div>`;
             })}
           </div>
+          <div data-slot="extra"></div>
           <p class="form-error" role="alert" hidden></p>
         </div>
         <div class="modal__foot">
@@ -106,8 +267,41 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
     const submitBtn = form.querySelector('[type="submit"]');
     let busy = false;
 
+    /* --- api per i collegamenti tra campi (es. progetto → cliente) --- */
+    const combos = {};
+    const api = {
+      get: (name) => form.elements[name]?.value ?? '',
+      set: (name, value, note = '') => {
+        if (combos[name]) combos[name].set(value, { silent: true });
+        else if (form.elements[name]) form.elements[name].value = value ?? '';
+        const hint = form.querySelector(`[data-hint="${name}"]`);
+        if (hint && note) {
+          hint.textContent = note;
+          hint.hidden = false;
+          hint.classList.remove('field__hint--flash');
+          void hint.offsetWidth; // riavvia l'animazione
+          hint.classList.add('field__hint--flash');
+        }
+      },
+    };
+
+    fields.forEach((f) => {
+      if (f.type === 'select' && f.searchable) {
+        const box = form.querySelector(`[data-combo="${f.name}"]`);
+        combos[f.name] = setupCombo(box, f, (value, opt) => f.onPick?.(value, api, opt));
+      } else if (f.type === 'select' && f.onPick) {
+        const el = form.elements[f.name];
+        el.addEventListener('change', () => f.onPick(el.value || null, api, (f.options || []).find((o) => String(o.value) === el.value)));
+      }
+      if (f.type === 'textarea' && f.bullets) setupBullets(form.elements[f.name]);
+    });
+
+    const extraCtl = extra ? extra(form.querySelector('[data-slot="extra"]')) : null;
+
     const close = (result) => {
       document.removeEventListener('keydown', onKey, true);
+      keepLocked.disconnect();
+      extraCtl?.dispose?.();
       backdrop.remove();
       document.body.style.overflow = '';
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
@@ -115,9 +309,13 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
     };
 
     function onKey(event) {
-      if (event.key === 'Escape' && !busy) { event.preventDefault(); close(null); return; }
+      if (backdrop.nextElementSibling) return; // c'è una finestra aperta sopra (es. conferma eliminazione allegato)
+      if (event.key === 'Escape' && !busy) {
+        if (event.target.closest?.('.combo.is-open')) return; // prima si chiude la tendina
+        event.preventDefault(); close(null); return;
+      }
       if (event.key === 'Tab') {
-        const items = [...form.querySelectorAll(FOCUSABLE)];
+        const items = [...form.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -130,6 +328,9 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       if (event.target.closest('[data-action="cancel"]') && !busy) close(null);
     });
     backdrop.addEventListener('mousedown', (event) => { if (event.target === backdrop && !busy) close(null); });
+    // chiusa la finestra di conferma sopra, la pagina sotto deve restare bloccata
+    const keepLocked = new MutationObserver(() => { if (!backdrop.nextElementSibling) document.body.style.overflow = 'hidden'; });
+    keepLocked.observe(root, { childList: true });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -155,6 +356,8 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       submitBtn.disabled = true;
       try {
         const result = onSubmit ? await onSubmit(out) : out;
+        // la sezione extra (allegati) gestisce da sola i propri errori: il record è già salvato
+        if (extraCtl?.commit) await extraCtl.commit(result ?? out);
         busy = false;
         close(result ?? out);
       } catch (err) {
@@ -168,6 +371,9 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
     document.addEventListener('keydown', onKey, true);
     root.appendChild(backdrop);
     document.body.style.overflow = 'hidden';
-    form.querySelector('input:not([type="checkbox"]), select, textarea')?.focus();
+    // Su telefono niente focus automatico: aprirebbe subito la tastiera
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      form.querySelector('input:not([type="checkbox"]):not([type="hidden"]), select, textarea')?.focus();
+    }
   });
 }

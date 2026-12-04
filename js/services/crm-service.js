@@ -9,6 +9,8 @@ import { formDialog } from '../components/form-dialog.js';
 import { confirmDialog } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { logActivity } from './activity-service.js';
+import { attachmentsSection } from '../components/attachments.js';
+import { deleteAllFiles } from '../core/storage.js';
 import {
   CLIENT_KIND, CLIENT_STATUS, REQUEST_STATUS, REQUEST_SOURCE, PRIORITY, PROJECT_STATUS, TASK_STATUS,
 } from '../config/crm.js';
@@ -16,14 +18,45 @@ import {
 /* ---------------- Opzioni per le tendine ---------------- */
 
 export async function clientOptions() {
-  const rows = await list('clients', { select: 'id,name,status', order: 'name.asc', limit: '1000' });
-  return rows.map((c) => ({ value: c.id, label: c.status === 'archiviato' ? `${c.name} (archiviato)` : c.name }));
+  const rows = await list('clients', { select: 'id,name,status,contact_name,city', order: 'name.asc', limit: '1000' });
+  // gli archiviati in fondo
+  rows.sort((a, b) => (a.status === 'archiviato') - (b.status === 'archiviato'));
+  return rows.map((c) => ({
+    value: c.id,
+    label: c.status === 'archiviato' ? `${c.name} (archiviato)` : c.name,
+    hint: [c.contact_name, c.city].filter(Boolean).join(' · '),
+  }));
 }
 
 export async function projectOptions() {
-  const rows = await list('projects', { select: 'id,name,client:clients(name)', order: 'created_at.desc', limit: '1000' });
-  return rows.map((p) => ({ value: p.id, label: p.client?.name ? `${p.name} — ${p.client.name}` : p.name }));
+  const rows = await list('projects', { select: 'id,name,status,client_id,client:clients(name)', order: 'created_at.desc', limit: '1000' });
+  // prima i progetti in corso, poi quelli chiusi
+  const closed = (p) => ['completato', 'annullato'].includes(p.status);
+  rows.sort((a, b) => closed(a) - closed(b));
+  return rows.map((p) => ({
+    value: p.id,
+    label: p.name,
+    hint: [p.client?.name, closed(p) ? 'chiuso' : ''].filter(Boolean).join(' · '),
+    clientId: p.client_id || null,
+    clientName: p.client?.name || '',
+  }));
 }
+
+/** Campo Cliente con ricerca. */
+const clientField = (clients, extra = {}) => ({
+  name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true, searchable: true,
+  placeholder: 'Cerca cliente…', ...extra,
+});
+
+/** Campo Progetto con ricerca: scegliendolo si compila da solo il cliente. */
+const projectField = (projects, extra = {}) => ({
+  name: 'project_id', label: 'Progetto', type: 'select', options: projects, nullable: true, searchable: true,
+  placeholder: 'Cerca progetto o cliente…',
+  onPick: (_value, api, opt) => {
+    if (opt?.clientId && api.get('client_id') !== opt.clientId) api.set('client_id', opt.clientId, `Cliente impostato dal progetto: ${opt.clientName}`);
+  },
+  ...extra,
+});
 
 const log = (entityType, entityId, action, title) =>
   logActivity({ entityType, entityId, action, title }).catch((err) => console.warn('[timeline]', err));
@@ -45,12 +78,12 @@ const clientFields = () => [
   { name: 'province', label: 'Provincia', maxLength: 10, placeholder: 'BG' },
   { name: 'zip', label: 'CAP', maxLength: 12 },
   { name: 'source', label: 'Provenienza', maxLength: 60, placeholder: 'Sito, Instagram, passaparola…' },
-  { name: 'notes', label: 'Note', type: 'textarea', maxLength: 10000 },
+  { name: 'notes', label: 'Note', type: 'textarea', maxLength: 10000, bullets: true },
 ];
 
 const requestFields = (clients, projects) => [
   { name: 'title', label: 'Cosa chiede', required: true, maxLength: 200, full: true, placeholder: 'Es. Nuovo sito vetrina' },
-  { name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true, emptyLabel: '— Non ancora cliente —' },
+  clientField(clients, { emptyLabel: '— Non ancora cliente —' }),
   { name: 'source', label: 'Provenienza', type: 'select', options: REQUEST_SOURCE, default: 'altro' },
   { name: 'contact_name', label: 'Nome contatto', maxLength: 160, hint: 'Se chi scrive non è ancora un cliente' },
   { name: 'contact_email', label: 'Email contatto', type: 'email', maxLength: 200 },
@@ -59,47 +92,49 @@ const requestFields = (clients, projects) => [
   { name: 'status', label: 'Stato', type: 'select', options: REQUEST_STATUS, default: 'nuova' },
   { name: 'priority', label: 'Priorità', type: 'select', options: PRIORITY, default: 'media' },
   { name: 'received_at', label: 'Ricevuta il', type: 'datetime' },
-  { name: 'project_id', label: 'Progetto collegato', type: 'select', options: projects, nullable: true },
-  { name: 'description', label: 'Descrizione', type: 'textarea', maxLength: 10000 },
+  projectField(projects, { label: 'Progetto collegato' }),
+  { name: 'description', label: 'Descrizione', type: 'textarea', maxLength: 10000, bullets: true },
 ];
 
 const projectFields = (clients) => [
   { name: 'name', label: 'Nome progetto', required: true, maxLength: 160, full: true, placeholder: 'Es. Sito Rossi Srl' },
-  { name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true },
+  clientField(clients),
   { name: 'status', label: 'Stato', type: 'select', options: PROJECT_STATUS, default: 'da_iniziare' },
   { name: 'start_date', label: 'Inizio', type: 'date' },
   { name: 'due_date', label: 'Scadenza', type: 'date' },
   { name: 'amount', label: 'Importo (€)', type: 'number', min: 0, step: '0.01', inputmode: 'decimal' },
-  { name: 'description', label: 'Descrizione', type: 'textarea', maxLength: 10000 },
+  { name: 'description', label: 'Descrizione', type: 'textarea', maxLength: 10000, bullets: true },
 ];
 
 const taskFields = (projects, clients) => [
   { name: 'title', label: 'Cosa devi fare', required: true, maxLength: 200, full: true, placeholder: 'Es. Inviare bozza home page' },
-  { name: 'project_id', label: 'Progetto', type: 'select', options: projects, nullable: true },
-  { name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true },
+  projectField(projects),
+  clientField(clients),
   { name: 'status', label: 'Stato', type: 'select', options: TASK_STATUS, default: 'da_fare' },
   { name: 'priority', label: 'Priorità', type: 'select', options: PRIORITY, default: 'media' },
   { name: 'due_date', label: 'Scadenza', type: 'date' },
-  { name: 'description', label: 'Dettagli', type: 'textarea', maxLength: 10000, rows: 3 },
+  { name: 'description', label: 'Dettagli', type: 'textarea', maxLength: 10000, rows: 5, bullets: true,
+    placeholder: 'Ogni volta che vai a capo parte un nuovo punto', hint: 'Invio = nuovo punto · Invio su un punto vuoto = fine elenco' },
 ];
 
 const reminderFields = (projects, clients) => [
   { name: 'title', label: 'Promemoria', required: true, maxLength: 200, full: true, placeholder: 'Es. Richiamare per il preventivo' },
   { name: 'remind_at', label: 'Data e ora', type: 'datetime', required: true },
-  { name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true },
-  { name: 'project_id', label: 'Progetto', type: 'select', options: projects, nullable: true, full: true },
-  { name: 'notes', label: 'Note', type: 'textarea', maxLength: 5000, rows: 3 },
+  projectField(projects),
+  clientField(clients),
+  { name: 'notes', label: 'Note', type: 'textarea', maxLength: 5000, rows: 3, bullets: true },
 ];
 
 /* ---------------- Salvataggio generico ---------------- */
 
-async function saveDialog({ table, entityType, titleNew, titleEdit, fields, existing, defaults = {}, labelOf, fix }) {
+async function saveDialog({ table, entityType, titleNew, titleEdit, fields, existing, defaults = {}, labelOf, fix, attachments = false }) {
   const isEdit = Boolean(existing?.id);
   const saved = await formDialog({
     title: isEdit ? titleEdit : titleNew,
     submitLabel: isEdit ? 'Salva modifiche' : 'Crea',
     fields,
     values: { ...defaults, ...(existing || {}) },
+    extra: attachments ? attachmentsSection({ table, id: existing?.id || null }) : null,
     onSubmit: async (values) => {
       const row = fix ? fix(values, existing) : values;
       return isEdit ? update(table, existing.id, row) : insert(table, row);
@@ -120,7 +155,7 @@ const stamp = (done, existingAt) => (done ? existingAt || new Date().toISOString
 export function editClient(existing = null, defaults = {}) {
   return saveDialog({
     table: 'clients', entityType: 'client', titleNew: 'Nuovo cliente', titleEdit: 'Modifica cliente',
-    fields: clientFields(), existing, defaults, labelOf: (c) => c.name,
+    fields: clientFields(), existing, defaults, labelOf: (c) => c.name, attachments: true,
   });
 }
 
@@ -132,7 +167,7 @@ export async function editRequest(existing = null, defaults = {}) {
     table: 'requests', entityType: 'request', titleNew: 'Nuovo contatto in arrivo', titleEdit: 'Modifica contatto',
     fields: requestFields(clients, projects), existing,
     defaults: { received_at: new Date().toISOString(), ...defaults },
-    labelOf: (r) => r.title,
+    labelOf: (r) => r.title, attachments: true,
     fix: (v) => ({ ...v, received_at: v.received_at || new Date().toISOString() }),
   });
 }
@@ -172,7 +207,7 @@ export async function editProject(existing = null, defaults = {}) {
   const clients = await clientOptions();
   return saveDialog({
     table: 'projects', entityType: 'project', titleNew: 'Nuovo progetto', titleEdit: 'Modifica progetto',
-    fields: projectFields(clients), existing, defaults, labelOf: (p) => p.name,
+    fields: projectFields(clients), existing, defaults, labelOf: (p) => p.name, attachments: true,
     fix: (v, ex) => {
       if (v.start_date && v.due_date && v.due_date < v.start_date) throw new Error('La scadenza non può essere prima della data di inizio.');
       return { ...v, completed_at: stamp(v.status === 'completato', ex?.completed_at) };
@@ -186,7 +221,7 @@ export async function editTask(existing = null, defaults = {}) {
   const [projects, clients] = await Promise.all([projectOptions(), clientOptions()]);
   return saveDialog({
     table: 'tasks', entityType: 'task', titleNew: 'Nuova cosa da fare', titleEdit: 'Modifica cosa da fare',
-    fields: taskFields(projects, clients), existing, defaults, labelOf: (t) => t.title,
+    fields: taskFields(projects, clients), existing, defaults, labelOf: (t) => t.title, attachments: true,
     fix: (v, ex) => ({ ...v, completed_at: stamp(v.status === 'fatto', ex?.completed_at) }),
   });
 }
@@ -229,11 +264,11 @@ export async function editNote(existing = null, defaults = {}) {
     fields: [
       { name: 'title', label: 'Titolo', maxLength: 200, full: true, placeholder: 'Facoltativo' },
       { name: 'body', label: 'Testo', type: 'textarea', maxLength: 20000, rows: 10, placeholder: 'Scrivi qui…' },
-      { name: 'client_id', label: 'Cliente', type: 'select', options: clients, nullable: true },
-      { name: 'project_id', label: 'Progetto', type: 'select', options: projects, nullable: true },
+      projectField(projects),
+      clientField(clients),
       { name: 'pinned', label: 'In evidenza', type: 'checkbox', checkLabel: '📌 Tienila in evidenza (sempre in cima)', full: true },
     ],
-    existing, defaults,
+    existing, defaults, attachments: true,
     labelOf: (n) => n.title || n.body.slice(0, 40) || 'Nota',
     fix: (v) => {
       if (!v.title.trim() && !v.body.trim()) throw new Error('Scrivi almeno un titolo o un testo.');
@@ -254,6 +289,7 @@ const DELETE_TEXT = {
   reminders: (n) => [`Eliminare il promemoria "${n}"?`, 'L\'operazione non si può annullare.'],
   notes: (n) => [`Eliminare la nota "${n}"?`, 'L\'operazione non si può annullare.'],
 };
+const WITH_FILES = ['clients', 'requests', 'projects', 'tasks', 'notes'];
 const ENTITY = { clients: 'client', requests: 'request', projects: 'project', tasks: 'task', reminders: 'reminder', notes: 'note' };
 
 /** Chiede conferma ed elimina. Restituisce true se eliminato. */
@@ -264,6 +300,7 @@ export async function deleteRow(table, row, name) {
   try {
     await remove(table, row.id);
     toast.success('Eliminato.');
+    if (WITH_FILES.includes(table)) deleteAllFiles(table, row.id).catch((err) => console.warn('[allegati]', err));
     log(ENTITY[table], row.id, 'deleted', name);
     return true;
   } catch (err) {

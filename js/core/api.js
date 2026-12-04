@@ -11,7 +11,7 @@
  */
 
 import { AUTH } from '../config/auth.js';
-import { getAccessToken, sessionExpired } from './auth.js';
+import { getAccessToken, sessionExpired, OFFLINE_CACHE } from './auth.js';
 
 const rest = () => AUTH.url.replace(/\/+$/, '') + '/rest/v1';
 
@@ -26,6 +26,40 @@ export function onDataChange(fn) {
   return () => bus.removeEventListener('change', handler);
 }
 const emit = (table, type, id) => bus.dispatchEvent(new CustomEvent('change', { detail: { table, type, id } }));
+
+/* ---------------- Copia offline delle letture ----------------
+ * Ogni lettura riuscita viene salvata nel browser (Cache Storage).
+ * Senza rete si mostrano gli ultimi dati visti; le modifiche invece
+ * richiedono la connessione. La copia si cancella all'uscita.
+ */
+
+let offline = false;
+/** Avvisa quando si passa da dati in tempo reale a copia offline e viceversa. */
+function setOffline(value) {
+  if (offline === value) return;
+  offline = value;
+  window.dispatchEvent(new CustomEvent('zefiro:connection', { detail: { offline } }));
+}
+export const isShowingOfflineCopy = () => offline;
+
+async function saveCopy(url, text, headers) {
+  try {
+    if (!('caches' in window)) return;
+    const cache = await caches.open(OFFLINE_CACHE);
+    await cache.put(url.toString(), new Response(text, {
+      headers: { 'content-type': 'application/json', 'content-range': headers.get('content-range') || '', 'x-saved-at': new Date().toISOString() },
+    }));
+  } catch { /* spazio pieno o navigazione privata: pazienza */ }
+}
+
+async function readCopy(url) {
+  try {
+    if (!('caches' in window)) return null;
+    const cache = await caches.open(OFFLINE_CACHE);
+    const res = await cache.match(url.toString());
+    return res ? { text: await res.text(), headers: res.headers } : null;
+  } catch { return null; }
+}
 
 /* ---------------- Errori leggibili ---------------- */
 
@@ -79,7 +113,16 @@ async function request(method, path, { query = {}, body, prefer, retry = true } 
   try {
     res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
-    throw new ApiError('Connessione assente: i dati non sono stati salvati. Controlla la rete e riprova.', { status: 0 });
+    if (method === 'GET') {
+      const copy = await readCopy(url);
+      if (copy) {
+        setOffline(true);
+        return { data: copy.text ? JSON.parse(copy.text) : null, headers: copy.headers, fromCache: true };
+      }
+      setOffline(true);
+      throw new ApiError('Sei offline e questi dati non sono ancora salvati sul dispositivo: aprili almeno una volta con la connessione.', { status: 0 });
+    }
+    throw new ApiError('Sei offline: le modifiche non sono state salvate. Riprova quando torna la connessione.', { status: 0 });
   }
 
   // token scaduto o revocato: un tentativo di rinnovo, poi si torna al login
@@ -95,6 +138,8 @@ async function request(method, path, { query = {}, body, prefer, retry = true } 
     console.error('[api]', method, path, res.status, data);
     throw new ApiError(translate(res.status, data), { status: res.status, code: data?.code, details: data });
   }
+  setOffline(false);
+  if (method === 'GET') saveCopy(url, text, res.headers);
   return { data, headers: res.headers };
 }
 

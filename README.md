@@ -181,3 +181,23 @@ browser storage e sessione sono condivisi tra le pagine con lo stesso indirizzo.
 
 Il file `_headers` aggiunge le intestazioni di sicurezza (Content-Security-Policy, blocco iframe, niente indicizzazione).
 Se cambi progetto Supabase, aggiorna anche l'indirizzo in `connect-src` dentro `_headers`.
+
+---
+
+## Allegati (Supabase Storage)
+
+Clienti, contatti, progetti, cose da fare e note possono avere file allegati (foto, PDF, documenti, max 25 MB).
+- Esegui **una volta** `supabase/storage-schema.sql` nel SQL Editor: crea il bucket privato `allegati` e le regole.
+- Codice: `js/core/storage.js` (chiamate) e `js/components/attachments.js` (sezione nelle finestre di modifica).
+
+## Uso offline
+
+- `sw.js` salva i file dell'app sul dispositivo: il gestionale si apre anche senza rete.
+- `js/core/api.js` tiene una copia delle ultime letture: offline si vedono gli ultimi dati, ma per modificare serve la connessione.
+- La copia offline viene cancellata quando esci.
+- Se aggiungi un file JS/CSS, aggiungilo anche ad `APP_FILES` in `sw.js` e aumenta `VERSION`.
+
+## Ordine consigliato
+
+`js/services/priority-service.js` calcola cosa fare prima (scadenza, priorità, parole come "urgente" o "non funziona",
+progetto in scadenza, attività già iniziate). Si vede in **Da fare** e in **Dashboard** ("Cosa fare adesso").

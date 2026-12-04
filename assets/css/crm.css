@@ -549,6 +549,7 @@ button.attach__name:hover { color: var(--zf-sky); text-decoration: underline; }
 .switch input {
   -webkit-appearance: none; appearance: none;
   top: 0; left: 0; width: 100%; height: 100%;
+}
 
 /* ---------- Prospect ---------- */
 .prospect-stats { margin-bottom: var(--sp-5); }

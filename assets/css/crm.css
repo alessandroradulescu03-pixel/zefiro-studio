@@ -127,7 +127,18 @@
 /* ---------- Finestra con modulo ---------- */
 .modal--form { max-width: 680px; display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
 .modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6); border-bottom: 1px solid var(--border); }
-.modal__scroll { padding: var(--sp-5) var(--sp-6); overflow-y: auto; }
+.modal__scroll { padding: var(--sp-5) var(--sp-6); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+/* il dettaglio resta fermo: niente scorrimento laterale né zoom su iPhone */
+.modal, .modal__scroll .field, .modal__scroll .form-grid > * { min-width: 0; max-width: 100%; }
+.modal { overflow-x: hidden; }
+.modal__scroll input[type="date"], .modal__scroll input[type="datetime-local"], .modal__scroll input[type="time"] {
+  display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; line-height: 40px;
+}
+.modal__scroll input::-webkit-date-and-time-value { text-align: left; }
+@media (max-width: 760px) {
+  /* sotto i 16px iOS fa lo zoom quando tocchi un campo */
+  .input, .select, .textarea, .combo input { font-size: 16px; }
+}
 .modal--form .modal__foot { margin-top: auto; }
 .form-error {
   margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4);

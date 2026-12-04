@@ -167,6 +167,26 @@ Le altre parti (preventivi, note, timeline, impostazioni) restano per ora in Ind
 - Viste: `js/views/clients.js`, `requests.js`, `projects.js`, `tasks.js`, `reminders.js`.
 - Valori ammessi (stati, priorità, provenienze): `js/config/crm.js` — se cambi uno stato nel database aggiornalo anche qui.
 
+### Prospect (aziende da contattare)
+
+- Schema: `supabase/prospects-schema.sql` (da eseguire dopo `crm-schema.sql`).
+- Vista: `js/views/prospects.js` (`#/prospect`): elenco con stato del contatto, sito attuale, filtri per provincia,
+  pulsanti rapidi (chiama, Instagram, "Contattato", "Fai cliente") e importazione da **CSV**.
+- Il CSV deve avere almeno la colonna `Attività` (o `Nome`); le altre riconosciute sono
+  `Città`, `Provincia`, `Settore`, `Telefono`, `Email`, `Instagram`, `Sito`, `Stato`, `Fonte`, `Note`.
+  Separatore `,` o `;`. Una città scritta come `Bergamo (BG)` riempie anche la provincia.
+  I nomi già presenti vengono saltati.
+- "Fai cliente" crea un cliente (stato Lead) con i dati del prospect e li collega.
+- Nel Calendario la data "Ricontattare il" compare come voce **Ricontatti prospect**.
+
+### Timeline
+
+- Schema: `supabase/timeline-schema.sql` (tabella `activity_log`). La prima esecuzione riempie la
+  cronologia con la data di creazione di quello che esiste già; si può rieseguire senza doppioni.
+- Registrazione: `js/services/activity-service.js` (`logActivity`), chiamata dalle operazioni del CRM.
+- Vista: `js/views/timeline.js` (`#/timeline`): raggruppata per giorno, filtri per tipo e periodo,
+  ricerca, collegamenti agli elementi e "Carica operazioni precedenti".
+
 ---
 
 ## Pubblicazione su Cloudflare Pages (origine separata)

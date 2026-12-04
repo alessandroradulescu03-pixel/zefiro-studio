@@ -38,6 +38,15 @@ export const MODULES = [
     load: () => import('../views/clients.js'),
   },
   {
+    id: 'prospects',
+    path: 'prospect',
+    label: 'Prospect',
+    section: 'workspace',
+    icon: 'flag',
+    status: 'ready',
+    load: () => import('../views/prospects.js'),
+  },
+  {
     id: 'requests',
     path: 'richieste',
     label: 'Contatti in arrivo',
@@ -107,9 +116,8 @@ export const MODULES = [
     label: 'Timeline',
     section: 'management',
     icon: 'activity',
-    status: 'planned',
-    description: 'Cronologia di tutte le operazioni svolte nel gestionale.',
-    features: ['Storico completo', 'Filtri per tipo', 'Collegamenti agli elementi'],
+    status: 'ready',
+    load: () => import('../views/timeline.js'),
   },
   {
     id: 'archive',

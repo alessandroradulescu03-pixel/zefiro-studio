@@ -47,6 +47,24 @@ export const TASK_STATUS = opts([
   ['fatto', 'Fatto', 'success'],
 ]);
 
+export const PROSPECT_STATUS = opts([
+  ['da_contattare', 'Da contattare', 'info'],
+  ['contattato', 'Contattato', 'warning'],
+  ['demo_inviata', 'Demo inviata', 'warning'],
+  ['interessato', 'Interessato', 'success'],
+  ['non_interessato', 'Non interessato', 'danger'],
+  ['cliente', 'Diventato cliente', 'success'],
+]);
+export const OPEN_PROSPECTS = ['da_contattare', 'contattato', 'demo_inviata', 'interessato'];
+
+export const WEBSITE_STATUS = opts([
+  ['nessuno', 'Nessun sito', 'success'],
+  ['solo_social', 'Solo social', 'success'],
+  ['vecchio', 'Sito vecchio', 'warning'],
+  ['ha_sito', 'Ha già un sito', ''],
+  ['da_verificare', 'Da verificare', ''],
+]);
+
 /** Etichetta e colore di un valore. */
 export function labelOf(list, value) {
   return list.find((o) => o.value === value) || { value, label: value || '—', tone: '' };

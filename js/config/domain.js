@@ -44,6 +44,7 @@ export const ENTITY_TYPES = Object.freeze({
   quote: { label: 'Preventivo', icon: 'file-text', module: 'quotes' },
   note: { label: 'Nota', icon: 'note', module: 'notes' },
   reminder: { label: 'Promemoria', icon: 'bell', module: 'reminders' },
+  prospect: { label: 'Prospect', icon: 'flag', module: 'prospects' },
 });
 
 export const ACTIVITY_ACTIONS = Object.freeze({
@@ -52,6 +53,8 @@ export const ACTIVITY_ACTIONS = Object.freeze({
   deleted: 'eliminato',
   completed: 'completato',
   archived: 'archiviato',
+  contacted: 'contattato',
+  converted: 'diventato cliente',
 });
 
 /** Un record archiviato non compare nei conteggi operativi. */

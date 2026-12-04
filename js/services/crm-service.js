@@ -13,6 +13,7 @@ import { attachmentsSection } from '../components/attachments.js';
 import { deleteAllFiles } from '../core/storage.js';
 import {
   CLIENT_KIND, CLIENT_STATUS, REQUEST_STATUS, REQUEST_SOURCE, PRIORITY, PROJECT_STATUS, TASK_STATUS,
+  PROSPECT_STATUS, WEBSITE_STATUS,
 } from '../config/crm.js';
 
 /* ---------------- Opzioni per le tendine ---------------- */
@@ -279,6 +280,70 @@ export async function editNote(existing = null, defaults = {}) {
 
 export const toggleNotePin = (note) => update('notes', note.id, { pinned: !note.pinned });
 
+/* ---------------- Prospect ---------------- */
+
+const prospectFields = () => [
+  { name: 'name', label: 'Nome attività', required: true, maxLength: 160, full: true, placeholder: 'Es. Carrozzeria Rossi' },
+  { name: 'sector', label: 'Settore', maxLength: 80, placeholder: 'Officina, estetista, barbiere…' },
+  { name: 'status', label: 'Stato', type: 'select', options: PROSPECT_STATUS, default: 'da_contattare' },
+  { name: 'city', label: 'Città', maxLength: 120 },
+  { name: 'province', label: 'Provincia', maxLength: 10, placeholder: 'BG' },
+  { name: 'phone', label: 'Telefono', type: 'tel', maxLength: 40, inputmode: 'tel' },
+  { name: 'instagram', label: 'Instagram', maxLength: 120, placeholder: '@profilo' },
+  { name: 'email', label: 'Email', type: 'email', maxLength: 200 },
+  { name: 'website_status', label: 'Sito attuale', type: 'select', options: WEBSITE_STATUS, default: 'da_verificare' },
+  { name: 'website', label: 'Indirizzo sito (se c\'è)', type: 'url', maxLength: 300, placeholder: 'https://…' },
+  { name: 'priority', label: 'Priorità', type: 'select', options: PRIORITY, default: 'media' },
+  { name: 'follow_up_date', label: 'Ricontattare il', type: 'date' },
+  { name: 'source', label: 'Dove l\'hai trovato', maxLength: 60, placeholder: 'Google Maps, Instagram…' },
+  { name: 'notes', label: 'Note', type: 'textarea', maxLength: 10000, rows: 3 },
+];
+
+/** Instagram sempre come @profilo, anche se incolli il link. */
+export function normalizeInstagram(value = '') {
+  const v = String(value).trim();
+  if (!v) return '';
+  const m = v.match(/instagram\.com\/([^/?#\s]+)/i);
+  return `@${(m ? m[1] : v).replace(/^@+/, '')}`;
+}
+
+/** La data di primo contatto si imposta da sola quando esce da "Da contattare". */
+const contactedStamp = (status, existingAt) => (status === 'da_contattare' ? null : existingAt || new Date().toISOString());
+
+export function editProspect(existing = null, defaults = {}) {
+  return saveDialog({
+    table: 'prospects', entityType: 'prospect', titleNew: 'Nuovo prospect', titleEdit: 'Modifica prospect',
+    fields: prospectFields(), existing, defaults, labelOf: (p) => p.name,
+    fix: (v, ex) => ({ ...v, instagram: normalizeInstagram(v.instagram), contacted_at: contactedStamp(v.status, ex?.contacted_at) }),
+  });
+}
+
+/** Cambia solo lo stato (dai pulsanti rapidi dell'elenco). */
+export async function setProspectStatus(prospect, status) {
+  const saved = await update('prospects', prospect.id, { status, contacted_at: contactedStamp(status, prospect.contacted_at) });
+  log('prospect', prospect.id, status === 'contattato' ? 'contacted' : 'updated', prospect.name);
+  return saved;
+}
+
+/** Crea un cliente (lead) dal prospect e li collega. */
+export async function convertProspectToClient(p) {
+  const client = await editClient(null, {
+    name: p.name,
+    email: p.email,
+    phone: p.phone,
+    website: p.website,
+    city: p.city,
+    province: p.province,
+    status: 'lead',
+    source: p.source || (p.instagram ? 'Instagram' : 'Prospect'),
+    notes: [p.sector && `Settore: ${p.sector}`, p.instagram && `Instagram: ${p.instagram}`, p.notes].filter(Boolean).join('\n'),
+  });
+  if (!client) return null;
+  await update('prospects', p.id, { client_id: client.id, status: 'cliente', contacted_at: p.contacted_at || new Date().toISOString() });
+  log('prospect', p.id, 'converted', p.name);
+  return client;
+}
+
 /* ---------------- Eliminazione ---------------- */
 
 const DELETE_TEXT = {
@@ -288,9 +353,10 @@ const DELETE_TEXT = {
   tasks: (n) => [`Eliminare "${n}" dalle cose da fare?`, 'L\'operazione non si può annullare.'],
   reminders: (n) => [`Eliminare il promemoria "${n}"?`, 'L\'operazione non si può annullare.'],
   notes: (n) => [`Eliminare la nota "${n}"?`, 'L\'operazione non si può annullare.'],
+  prospects: (n) => [`Eliminare il prospect "${n}"?`, 'L\'operazione non si può annullare. Se è già diventato cliente, il cliente resta.'],
 };
 const WITH_FILES = ['clients', 'requests', 'projects', 'tasks', 'notes'];
-const ENTITY = { clients: 'client', requests: 'request', projects: 'project', tasks: 'task', reminders: 'reminder', notes: 'note' };
+const ENTITY = { clients: 'client', requests: 'request', projects: 'project', tasks: 'task', reminders: 'reminder', notes: 'note', prospects: 'prospect' };
 
 /** Chiede conferma ed elimina. Restituisce true se eliminato. */
 export async function deleteRow(table, row, name) {

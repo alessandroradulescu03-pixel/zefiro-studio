@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -32,8 +32,8 @@ const APP_FILES = [
   'js/services/priority-service.js', 'js/services/settings-service.js',
   'js/utils/dom.js', 'js/utils/format.js',
   'js/views/archive.js', 'js/views/calendar.js', 'js/views/clients.js', 'js/views/crm-ui.js', 'js/views/dashboard.js',
-  'js/views/notes.js', 'js/views/projects.js', 'js/views/reminders.js', 'js/views/requests.js', 'js/views/settings.js',
-  'js/views/tasks.js', 'js/views/upcoming.js',
+  'js/views/notes.js', 'js/views/projects.js', 'js/views/prospects.js', 'js/views/reminders.js', 'js/views/requests.js',
+  'js/views/settings.js', 'js/views/tasks.js', 'js/views/timeline.js', 'js/views/upcoming.js',
 ];
 
 self.addEventListener('install', (event) => {

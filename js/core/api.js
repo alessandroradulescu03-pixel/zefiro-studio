@@ -165,11 +165,20 @@ export async function count(table, query = {}) {
   return Number.isFinite(total) ? total : 0;
 }
 
-export async function insert(table, row) {
+/** silent: true non avvisa le liste (usato per la timeline, che non deve far ricaricare tutto). */
+export async function insert(table, row, { silent = false } = {}) {
   const { data } = await request('POST', table, { body: clean(row), prefer: 'return=representation' });
   const saved = Array.isArray(data) ? data[0] : data;
-  emit(table, 'insert', saved?.id);
+  if (!silent) emit(table, 'insert', saved?.id);
   return saved;
+}
+
+/** Inserisce più righe in una sola chiamata (es. importazione da CSV). */
+export async function insertMany(table, rows) {
+  if (!rows.length) return 0;
+  await request('POST', table, { body: rows.map(clean), prefer: 'return=minimal' });
+  emit(table, 'insert', null);
+  return rows.length;
 }
 
 export async function update(table, id, patch) {

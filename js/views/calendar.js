@@ -319,10 +319,11 @@ export default {
               ${e.type === 'request' ? badge(REQUEST_STATUS, e.row.status)
                 : e.type === 'prospect' ? badge(PROSPECT_STATUS, e.row.status) : html`<span class="badge">${status}</span>`}
               ${movable ? html`
-                <label class="icon-btn cal-move" title="Sposta a un altro giorno">
-                  ${icon('calendar', 'icon--sm')}<span class="sr-only">Sposta "${e.title}" a un altro giorno</span>
-                  <input type="date" class="cal-move__input" data-role="move-date" data-type="${e.type}" data-id="${e.id}" value="${selected}">
-                </label>` : ''}
+                <span class="cal-move">
+                  <button type="button" class="icon-btn" data-action="move-pick" title="Sposta a un altro giorno" aria-label="Sposta &quot;${e.title}&quot; a un altro giorno">${icon('calendar', 'icon--sm')}</button>
+                  <input type="date" class="cal-move__input" data-role="move-date" data-type="${e.type}" data-id="${e.id}" value="${selected}" tabindex="-1" aria-hidden="true"
+                    style="position:absolute;right:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none">
+                </span>` : ''}
             </span>
           </li>`;
       })}</ul>`;
@@ -507,6 +508,14 @@ export default {
         if (el.dataset.type === 'prospect') return editProspect(row);
         return el.dataset.type === 'task' ? editTask(row) : editReminder(row);
       })),
+      on(container, 'click', '[data-action="move-pick"]', (_e, el) => {
+        const input = el.parentElement.querySelector('[data-role="move-date"]');
+        try {
+          if (input.showPicker) { input.showPicker(); return; }
+        } catch { /* showPicker non permesso: si prova col focus */ }
+        input.focus();
+        input.click();
+      }),
       on(container, 'change', '[data-role="move-date"]', (_e, el) => { if (el.value) moveEvent(el.dataset.type, el.dataset.id, el.value); }),
       on(container, 'click', '[data-action="new-task"]', act(() => editTask(null, { due_date: selected }))),
       on(container, 'click', '[data-action="new-task-day"]', act(() => editTask(null, { due_date: selected }))),

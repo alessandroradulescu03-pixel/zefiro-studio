@@ -645,9 +645,8 @@ a.tl-item__body:hover { background: var(--bg-hover); }
 .cal-day.is-drop { border-color: var(--zf-sky); background: rgba(57, 184, 244, .1); box-shadow: inset 0 0 0 1px rgba(57, 184, 244, .4); }
 body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 
-.cal-move { position: relative; overflow: hidden; cursor: pointer; }
-.cal-move__input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.cal-move__input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.cal-move { position: relative; display: inline-flex; }
+.cal-move__input { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; color-scheme: dark; }
 .toast__note { color: var(--text-2); }
 
 @media (max-width: 760px) {

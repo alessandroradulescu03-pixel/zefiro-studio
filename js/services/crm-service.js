@@ -128,22 +128,25 @@ const reminderFields = (projects, clients) => [
 
 /* ---------------- Salvataggio generico ---------------- */
 
-async function saveDialog({ table, entityType, titleNew, titleEdit, fields, existing, defaults = {}, labelOf, fix, attachments = false }) {
+async function saveDialog({ table, entityType, titleNew, titleEdit, fields, existing, defaults = {}, labelOf, fix, attachments = false, secondary = null }) {
   const isEdit = Boolean(existing?.id);
+  const statusBefore = existing?.status;
   const saved = await formDialog({
     title: isEdit ? titleEdit : titleNew,
     submitLabel: isEdit ? 'Salva modifiche' : 'Crea',
     fields,
     values: { ...defaults, ...(existing || {}) },
     extra: attachments ? attachmentsSection({ table, id: existing?.id || null }) : null,
+    secondary,
     onSubmit: async (values) => {
       const row = fix ? fix(values, existing) : values;
       return isEdit ? update(table, existing.id, row) : insert(table, row);
     },
   });
   if (saved) {
-    toast.success(isEdit ? 'Modifiche salvate.' : `Salvato: ${labelOf(saved)}.`);
-    log(entityType, saved.id, isEdit ? 'updated' : 'created', labelOf(saved));
+    const finished = isEdit && saved.status === 'fatto' && statusBefore !== 'fatto';
+    toast.success(finished ? `Fatto: ${labelOf(saved)} ✓` : isEdit ? 'Modifiche salvate.' : `Salvato: ${labelOf(saved)}.`);
+    log(entityType, saved.id, finished ? 'completed' : isEdit ? 'updated' : 'created', labelOf(saved));
   }
   return saved;
 }
@@ -223,6 +226,9 @@ export async function editTask(existing = null, defaults = {}) {
   return saveDialog({
     table: 'tasks', entityType: 'task', titleNew: 'Nuova cosa da fare', titleEdit: 'Modifica cosa da fare',
     fields: taskFields(projects, clients), existing, defaults, labelOf: (t) => t.title, attachments: true,
+    // nel dettaglio di una cosa ancora aperta: "Chiudi" la segna come fatta (salvando anche le modifiche)
+    secondary: existing?.id && existing.status !== 'fatto'
+      ? { label: 'Chiudi', icon: 'check-square', values: { status: 'fatto' } } : null,
     fix: (v, ex) => ({ ...v, completed_at: stamp(v.status === 'fatto', ex?.completed_at) }),
   });
 }

@@ -15,6 +15,8 @@
  *   select   + searchable: true  → tendina con ricerca (per elenchi lunghi: clienti, progetti…)
  *   select   + onPick(value, api, option) → reagisce alla scelta (api.set(nome, valore, nota))
  *   textarea + bullets: true     → ogni "a capo" crea un nuovo punto elenco
+ * Pulsante in più nel piede (es. "Chiudi" = segna come fatta):
+ *   secondary: { label, icon, values: { status: 'fatto' } } → salva il modulo con questi valori in più
  */
 
 import { html } from '../utils/dom.js';
@@ -223,7 +225,7 @@ function setupCombo(root, f, onChange) {
   return { set };
 }
 
-export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields, values = {}, onSubmit, extra = null }) {
+export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields, values = {}, onSubmit, extra = null, secondary = null }) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     const previouslyFocused = document.activeElement;
@@ -256,6 +258,7 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
           <p class="form-error" role="alert" hidden></p>
         </div>
         <div class="modal__foot">
+          ${secondary ? html`<button type="button" class="btn modal__secondary" data-action="secondary">${icon(secondary.icon || 'check', 'icon--sm')}<span>${secondary.label}</span></button>` : ''}
           <button type="button" class="btn btn--ghost" data-action="cancel">Annulla</button>
           <button type="submit" class="btn btn--primary">${icon('check', 'icon--sm')}<span>${submitLabel}</span></button>
         </div>
@@ -324,8 +327,13 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       }
     }
 
+    let override = null;   // valori in più del pulsante secondario
     form.addEventListener('click', (event) => {
       if (event.target.closest('[data-action="cancel"]') && !busy) close(null);
+      if (event.target.closest('[data-action="secondary"]') && !busy) {
+        override = secondary.values || {};
+        form.requestSubmit();
+      }
     });
     backdrop.addEventListener('mousedown', (event) => { if (event.target === backdrop && !busy) close(null); });
     // chiusa la finestra di conferma sopra, la pagina sotto deve restare bloccata
@@ -346,11 +354,13 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
         errorEl.textContent = invalid.validity.valueMissing ? `${label}: campo obbligatorio.` : `${label}: valore non valido.`;
         errorEl.hidden = false;
         invalid.focus();
+        override = null;
         return;
       }
 
       const out = {};
       fields.forEach((f) => { out[f.name] = readValue(f, form.elements[f.name]); });
+      if (override) { Object.assign(out, override); override = null; }
 
       busy = true;
       submitBtn.disabled = true;

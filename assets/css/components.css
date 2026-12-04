@@ -275,6 +275,8 @@
   padding: var(--sp-4) var(--sp-6);
   border-top: 1px solid var(--border);
 }
+.modal__secondary { margin-right: auto; color: var(--success); border-color: rgba(60, 203, 142, 0.35); }
+.modal__secondary:hover { background: var(--success-soft); }
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
@@ -327,6 +329,7 @@
   .modal__body { flex-direction: column; }
   .modal__foot { flex-direction: column-reverse; }
   .modal__foot .btn { width: 100%; }
+  .modal__secondary { margin-right: 0; }
 }
 
 /* ---------- Skeleton ---------- */

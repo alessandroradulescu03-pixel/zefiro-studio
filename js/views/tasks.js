@@ -40,7 +40,8 @@ const GROUP_ORDER = ['In ritardo', 'Oggi', 'Prossimi 7 giorni', 'Più avanti', '
 
 /** Prima riga dei dettagli, senza il punto elenco. */
 function preview(text) {
-  const lines = (text || '').split('\n').map((l) => l.replace(/^\s*•\s*/, '').trim()).filter(Boolean);
+  // toglie i segni di elenco a inizio riga: • - – — * + e "1." / "1)"
+  const lines = (text || '').split('\n').map((l) => l.replace(/^\s*(?:•\s*|[\-–—*+]+\s+|\d+[.)]\s+)/, '').trim()).filter(Boolean);
   if (!lines.length) return '';
   return lines.length > 1 ? `${lines[0]} (+${lines.length - 1})` : lines[0];
 }

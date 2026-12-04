@@ -135,7 +135,11 @@ export default {
 
     const load = async () => {
       state.error = '';
-      try { state.rows = await list('prospects', { order: 'created_at.asc', limit: '2000' }); } catch (err) { state.error = err.message; }
+      try { state.rows = await list('prospects', { order: 'created_at.asc', limit: '2000' }); } catch (err) {
+        state.error = ['PGRST205', '42P01'].includes(err.code)
+          ? 'La tabella dei prospect non esiste ancora: esegui supabase/prospects-schema.sql in Supabase.'
+          : err.message;
+      }
       drawToolbar();
       draw();
     };

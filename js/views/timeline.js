@@ -138,7 +138,7 @@ export default {
         state.more = rows.length === PAGE;
       } catch (err) {
         if (id !== loadId) return;
-        state.error = /activity_log|relation|schema cache/i.test(err.message)
+        state.error = ['PGRST205', '42P01'].includes(err.code) || /activity_log|schema cache/i.test(err.message)
           ? 'La tabella della timeline non esiste ancora: esegui supabase/timeline-schema.sql in Supabase.'
           : err.message;
       }

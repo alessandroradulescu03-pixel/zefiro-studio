@@ -411,17 +411,17 @@ function studioPanel({ studio }) {
 
 function preferencesPanel({ preferences }) {
   const row = (key, title, desc) => html`
-    <div class="switch-row">
-      <div class="switch-row__text">
-        <p class="switch-row__title" id="pref-${key}-label">${title}</p>
-        <p class="switch-row__desc" id="pref-${key}-desc">${desc}</p>
-      </div>
+    <label class="switch-row switch-row--toggle">
+      <span class="switch-row__text">
+        <span class="switch-row__title" id="pref-${key}-label">${title}</span>
+        <span class="switch-row__desc" id="pref-${key}-desc">${desc}</span>
+      </span>
       <span class="switch">
         <input type="checkbox" role="switch" data-pref="${key}" ${preferences[key] ? 'checked' : ''}
           aria-labelledby="pref-${key}-label" aria-describedby="pref-${key}-desc">
         <span class="switch__track" aria-hidden="true"></span>
       </span>
-    </div>`;
+    </label>`;
 
   return html`
     <div class="card">

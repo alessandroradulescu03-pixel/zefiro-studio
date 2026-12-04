@@ -538,3 +538,15 @@ button.attach__name:hover { color: var(--zf-sky); text-decoration: underline; }
   .modal--form .modal__foot { padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)); }
   .focus__item { padding: var(--sp-3); }
 }
+
+/* ---------- Interruttori (Impostazioni → Preferenze) ----------
+   Safari non allarga la casella nascosta con "inset: 0": la clic andava a vuoto.
+   Ora tutta la riga è cliccabile e la casella copre l'interruttore. */
+.switch-row--toggle { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.switch-row--toggle .switch-row__title,
+.switch-row--toggle .switch-row__desc { display: block; }
+.switch-row--toggle:hover .switch__track { border-color: rgba(169, 186, 213, 0.32); }
+.switch input {
+  -webkit-appearance: none; appearance: none;
+  top: 0; left: 0; width: 100%; height: 100%;
+}

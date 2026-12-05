@@ -13,6 +13,7 @@ import { emptyState } from '../components/empty-state.js';
 import { toast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
 import { initials, formatRelative } from '../utils/format.js';
+import { contactButtons, openComposer, bindContactLog } from '../components/contact.js';
 import { noteCard, bindNoteActions } from './notes.js';
 import {
   badge, pageHead, button, toolbar, row, loadingList, errorBox, ilike, section, due, money,
@@ -57,7 +58,7 @@ function mountList(container) {
       iconName: '',
       title: html`<span class="crm-avatar">${initials(c.name) || '?'}</span>${c.name}`,
       meta: [c.contact_name, c.email, c.phone, c.city].filter(Boolean).join(' · ') || 'Nessun contatto inserito',
-      aside: badge(CLIENT_STATUS, c.status),
+      aside: html`${contactButtons(c, { compact: true })}${badge(CLIENT_STATUS, c.status)}`,
       muted: c.status === 'archiviato',
     }))}</ul>`);
   };
@@ -84,6 +85,7 @@ function mountList(container) {
     }),
     on(container, 'change', '[data-role="filter"]', (_e, el) => { state.status = el.value; state.rows = null; draw(); load(); }),
     onDataChange((d) => { if (d.table === 'clients') load(); }),
+    bindContactLog(container, (cid) => state.rows?.find((c) => c.id === cid)),
   ];
 
   draw();
@@ -99,15 +101,17 @@ function mountDetail(container, id) {
 
   const load = async () => {
     try {
-      const [client, projects, requests, tasks, reminders, notes] = await Promise.all([
+      const [client, projects, requests, tasks, reminders, notes, quotes, lastContact] = await Promise.all([
         getOne('clients', id),
         list('projects', { client_id: `eq.${id}`, order: 'created_at.desc' }),
         list('requests', { client_id: `eq.${id}`, order: 'received_at.desc' }),
         list('tasks', { client_id: `eq.${id}`, order: 'due_date.asc.nullslast,created_at.asc' }).then(openFirst),
         list('reminders', { client_id: `eq.${id}`, done: 'eq.false', order: 'remind_at.asc' }),
         list('notes', { client_id: `eq.${id}`, order: 'pinned.desc,updated_at.desc' }).catch(() => []),
-      ]);
-      data = { client, projects, requests, tasks, reminders, notes };
+        list('quotes', { client_id: `eq.${id}`, select: 'id,number,title,status,total,valid_until', order: 'issue_date.desc,number.desc', limit: '5' }).catch(() => []),
+        list('activity_log', { entity_type: 'eq.client', entity_id: `eq.${id}`, action: 'eq.contacted', order: 'created_at.desc', limit: '1' }).catch(() => []),
+      ]).then(([cl, pr, rq, tk, rm, nt, qt, last]) => [cl, pr, rq, tk, rm, nt, qt, last[0] || null]);
+      data = { client, projects, requests, tasks, reminders, notes, quotes, lastContact };
       error = '';
     } catch (err) { error = err.message; }
     draw();
@@ -138,6 +142,16 @@ function mountDetail(container, id) {
             ${button('delete', 'Elimina', { iconName: 'trash', danger: true })}
           </div>
         </header>
+
+        <section class="card contact-card">
+          <div class="contact-card__info">
+            <h3 class="card__title">${icon('phone')}Contatta ${c.contact_name ? c.contact_name.split(/\s+/)[0] : c.name}</h3>
+            <p class="contact-card__last">${data.lastContact
+              ? html`Ultimo contatto ${formatRelative(data.lastContact.created_at)} · ${data.lastContact.title.split(' — ').slice(1).join(' — ') || 'contattato'}`
+              : 'Nessun contatto registrato da qui'}</p>
+          </div>
+          ${contactButtons(c)}
+        </section>
 
         <div class="crm-detail">
           <div class="crm-detail__main">
@@ -219,6 +233,12 @@ function mountDetail(container, id) {
     on(container, 'click', '[data-action="delete"]', act(async () => {
       if (await deleteRow('clients', data.client, data.client.name)) location.hash = hrefFor('clients');
     })),
+    on(container, 'click', '[data-action="compose"]', () => {
+      const q = data.quotes.find((x) => ['inviato', 'bozza'].includes(x.status)) || data.quotes[0] || null;
+      const project = data.projects.find((p) => !['completato', 'annullato'].includes(p.status)) || null;
+      openComposer(data.client, { quote: q, project, onSent: () => load() });
+    }),
+    bindContactLog(container, () => data?.client),
     on(container, 'click', '[data-action="new-project"]', act(() => editProject(null, { client_id: id }))),
     on(container, 'click', '[data-action="new-request"]', act(() => editRequest(null, { client_id: id }))),
     on(container, 'click', '[data-action="new-task"]', act(() => editTask(null, { client_id: id }))),

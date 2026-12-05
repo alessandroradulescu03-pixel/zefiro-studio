@@ -14,6 +14,7 @@ import { QUOTE_STATUS, QUOTE_VAT, QUOTE_UNITS } from '../config/crm.js';
 import { editProject, deleteRow } from '../services/crm-service.js';
 import { logActivity } from '../services/activity-service.js';
 import { emptyState } from '../components/empty-state.js';
+import { openComposer } from '../components/contact.js';
 import { toast } from '../components/toast.js';
 import { icon, BRAND } from '../components/icons.js';
 import { formatDate, formatNumber, daysFromToday } from '../utils/format.js';
@@ -426,6 +427,7 @@ function mountEditor(container, id) {
                 ${q.id ? html`
                   <button type="button" class="icon-btn" data-action="duplicate" title="Duplica" aria-label="Duplica preventivo">${icon('copy', 'icon--sm')}</button>
                   <button type="button" class="icon-btn" data-action="delete" title="Elimina" aria-label="Elimina preventivo">${icon('trash', 'icon--sm')}</button>` : ''}
+                <button type="button" class="btn" data-action="send-client" title="Scrivi al cliente con WhatsApp o email">${icon('message', 'icon--sm')}<span>Invia al cliente</span></button>
                 <button type="button" class="btn btn--primary" data-action="print">${icon('download', 'icon--sm')}<span>Stampa / PDF</span></button>
               </div>
             </div>
@@ -766,6 +768,19 @@ function mountEditor(container, id) {
     on(container, 'click', '[data-action="status"]', act((_e, el) => setStatus(el.dataset.status))),
     on(container, 'click', '[data-action="project"]', act(createProject)),
     on(container, 'click', '[data-action="print"]', act(print)),
+    on(container, 'click', '[data-action="send-client"]', act(async () => {
+      const c = client();
+      if (!c) { toast.info('Scegli prima un cliente dall\'elenco: per un destinatario libero usa Stampa / PDF.'); return; }
+      await save();
+      const q = { ...state.q, total: totals(state.q).total };
+      openComposer(c, {
+        quote: q,
+        template: state.q.status === 'inviato' ? 'sollecito' : 'preventivo',
+        onSent: (_ch, tpl) => {
+          if (tpl === 'preventivo' && state.q.status === 'bozza' && alive) setStatus('inviato').catch((err) => toast.error(err.message));
+        },
+      });
+    })),
     on(container, 'click', '[data-action="tab"]', (_e, el) => {
       state.tab = el.dataset.tab;
       container.querySelector('.quote-editor').dataset.tab = state.tab;
@@ -796,7 +811,7 @@ function mountEditor(container, id) {
   const load = async () => {
     try {
       const [clients, existing, numbers] = await Promise.all([
-        list('clients', { select: 'id,name,status,contact_name,email,phone,address,city,province,zip,vat_number,tax_code', order: 'name.asc', limit: '1000' }),
+        list('clients', { select: 'id,name,kind,status,contact_name,email,phone,address,city,province,zip,vat_number,tax_code', order: 'name.asc', limit: '1000' }),
         isNew ? null : getOne('quotes', id),
         isNew ? list('quotes', { select: 'number', limit: '5000' }) : null,
       ]);

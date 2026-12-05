@@ -737,3 +737,79 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
 .task-group__sub { color: var(--text-2); font-weight: 400; font-size: .82rem; white-space: nowrap; }
 .task-group__sub::before { content: "· "; }
 .task-group__head .crm-count { margin-left: auto; }
+
+/* ---------- Contattare i clienti ---------- */
+.contact-card {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4) var(--sp-6); flex-wrap: wrap;
+  padding: var(--sp-5) var(--sp-6);
+  margin-bottom: var(--sp-6);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(57, 184, 244, .12), transparent 55%), var(--bg-surface);
+}
+.contact-card__info { min-width: 0; }
+.contact-card__info .card__title { margin: 0; }
+.contact-card__last { margin-top: 4px; font-size: var(--fs-xs); color: var(--text-3); }
+
+.contact-bar { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.contact-bar__btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 42px; padding: 0 var(--sp-4) 0 6px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-2);
+  font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text);
+  transition: transform var(--dur-1) var(--ease), border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease);
+}
+.contact-bar__btn:hover { transform: translateY(-1px); border-color: var(--zf-sky); }
+.contact-bar__btn:disabled { opacity: .45; pointer-events: none; }
+.contact-bar__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-full); background: var(--bg-hover); }
+.contact-bar__icon .icon { width: 16px; height: 16px; }
+.contact-bar__btn--phone .contact-bar__icon { background: rgba(57, 184, 244, .16); color: var(--zf-sky); }
+.contact-bar__btn--whatsapp .contact-bar__icon { background: rgba(37, 211, 102, .16); color: #3FD67E; }
+.contact-bar__btn--email .contact-bar__icon { background: rgba(242, 184, 75, .16); color: var(--warning); }
+.contact-bar__btn--write { background: var(--accent); border-color: transparent; color: #fff; }
+.contact-bar__btn--write .contact-bar__icon { background: rgba(255, 255, 255, .16); color: #fff; }
+.contact-bar__btn--write:hover { border-color: transparent; box-shadow: 0 8px 20px -10px rgba(23, 101, 232, .9); }
+.contact-bar__empty { display: flex; align-items: center; gap: 6px; width: 100%; font-size: var(--fs-xs); color: var(--text-3); }
+
+.contact-mini { display: inline-flex; gap: 2px; margin-right: var(--sp-2); }
+.contact-mini__btn--whatsapp:hover { color: #3FD67E; }
+.contact-mini__btn--email:hover { color: var(--warning); }
+
+/* finestra "Scrivi al cliente" */
+.modal.composer { width: min(620px, calc(100vw - 24px)); max-width: none; padding: 0; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+.composer__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-5) var(--sp-6) var(--sp-3); }
+.composer__eyebrow { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .1em; color: var(--zf-sky); }
+.composer__to { font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; overflow-wrap: anywhere; }
+.composer__body { padding: 0 var(--sp-6) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); overflow-y: auto; }
+.composer__channels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.composer__channel {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  height: 46px; border-radius: var(--r-md);
+  border: 1px solid var(--border-strong); background: var(--bg-surface-2);
+  font-weight: var(--fw-medium); color: var(--text-2);
+  transition: all var(--dur-2) var(--ease);
+}
+.composer__channel small { font-size: 11px; color: var(--text-3); font-weight: var(--fw-regular); }
+.composer__channel:disabled { opacity: .5; cursor: not-allowed; }
+.composer__channel--whatsapp.is-active { border-color: #25D366; background: rgba(37, 211, 102, .12); color: #fff; }
+.composer__channel--whatsapp.is-active .icon { color: #3FD67E; }
+.composer__channel--email.is-active { border-color: var(--warning); background: rgba(242, 184, 75, .1); color: #fff; }
+.composer__channel--email.is-active .icon { color: var(--warning); }
+.composer__templates { display: flex; flex-wrap: wrap; gap: 6px; }
+.composer__tpl {
+  height: 30px; padding: 0 12px; border-radius: var(--r-full);
+  border: 1px solid var(--border-strong); background: transparent;
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-2);
+  transition: all var(--dur-1) var(--ease);
+}
+.composer__tpl:hover { color: #fff; border-color: var(--zf-sky); }
+.composer__tpl.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.composer__text { min-height: 200px; line-height: 1.55; font-size: var(--fs-md); }
+.composer__foot { padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--border); justify-content: space-between; }
+@media (max-width: 760px) {
+  .contact-card { padding: var(--sp-4); }
+  .contact-bar { width: 100%; }
+  .contact-bar__btn { flex: 1 1 calc(50% - var(--sp-2)); justify-content: flex-start; }
+  .contact-mini { display: none; }
+  .composer__head, .composer__body, .composer__foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+}

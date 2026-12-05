@@ -1,6 +1,8 @@
 /**
  * Timeline (#/timeline): cronologia di tutte le operazioni fatte nel
  * gestionale, raggruppate per giorno, con filtri per tipo e periodo.
+ * Di base mostra solo le più recenti; "Vedi tutte" apre l'archivio completo
+ * (a pagine da 100).
  * I dati arrivano dalla tabella "activity_log" (supabase/timeline-schema.sql).
  */
 
@@ -8,15 +10,16 @@ import { html, render, on } from '../utils/dom.js';
 import { hrefFor } from '../config/modules.js';
 import { onDataChange } from '../core/api.js';
 import { ENTITY_TYPES, ACTIVITY_ACTIONS } from '../config/domain.js';
-import { getActivity, deleteActivity } from '../services/activity-service.js';
+import { getActivity, countActivity, deleteActivity } from '../services/activity-service.js';
 import { confirmDialog } from '../components/modal.js';
 import { emptyState } from '../components/empty-state.js';
 import { toast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
-import { formatDateLong, startOfDay } from '../utils/format.js';
+import { formatDateLong, formatNumber, startOfDay } from '../utils/format.js';
 import { pageHead, toolbar, loadingList, errorBox } from './crm-ui.js';
 
-const PAGE = 100;
+const RECENT = 15;   // operazioni mostrate all'apertura
+const PAGE = 100;    // pagina dell'archivio completo
 
 const TYPE_FILTER = [
   { value: '', label: 'Tutti i tipi' },
@@ -56,13 +59,14 @@ function linkFor(a) {
 
 export default {
   mount(container) {
-    const state = { type: '', period: '30', q: '', rows: null, error: '', more: false, loadingMore: false };
+    const state = { type: '', period: 'all', q: '', rows: null, error: '', more: false, loadingMore: false, showAll: false, total: null };
     let timer;
     let loadId = 0;
 
     render(container, html`
       <div class="view-enter">
-        ${pageHead({ eyebrow: 'Management', title: 'Timeline', text: 'Tutto quello che è successo nel gestionale, dal più recente.' })}
+        ${pageHead({ eyebrow: 'Management', title: 'Timeline', text: 'Le ultime cose successe nel gestionale. Se ti serve, puoi aprire tutta la cronologia.' })}
+        <div data-slot="mode"></div>
         ${toolbar({
           placeholder: 'Cerca un cliente, un progetto, un prospect…',
           filters: [
@@ -73,6 +77,22 @@ export default {
         <div class="card"><div class="card__body" data-slot="list"></div></div>
       </div>`);
     const slot = container.querySelector('[data-slot="list"]');
+    const modeSlot = container.querySelector('[data-slot="mode"]');
+
+    const totalText = () => (state.total === null ? '' : `${formatNumber(state.total)} ${state.total === 1 ? 'operazione' : 'operazioni'}`);
+
+    const drawMode = () => render(modeSlot, html`
+      <div class="tl-mode">
+        <div class="tl-mode__tabs" role="tablist" aria-label="Quante operazioni mostrare">
+          <button type="button" role="tab" class="tl-mode__tab" data-action="mode" data-mode="recent" aria-selected="${String(!state.showAll)}">${icon('clock', 'icon--sm')}<span>Più recenti</span></button>
+          <button type="button" role="tab" class="tl-mode__tab" data-action="mode" data-mode="all" aria-selected="${String(state.showAll)}">${icon('archive', 'icon--sm')}<span>Tutte${state.total !== null ? html` <span class="tl-mode__n">${formatNumber(state.total)}</span>` : ''}</span></button>
+        </div>
+        <p class="tl-mode__info">${state.rows && state.total !== null
+          ? (state.showAll
+            ? `Stai vedendo ${formatNumber(state.rows.length)} di ${totalText()}`
+            : `Le ${formatNumber(Math.min(RECENT, state.rows.length))} più recenti su ${totalText()}`)
+          : ''}</p>
+      </div>`);
 
     const since = () => {
       if (state.period === 'all') return '';
@@ -82,6 +102,7 @@ export default {
     };
 
     const draw = () => {
+      drawMode();
       if (state.error) return render(slot, errorBox(state.error));
       if (!state.rows) return render(slot, loadingList());
       if (!state.rows.length) {
@@ -119,7 +140,13 @@ export default {
                 })}
               </ol>
             </section>`)}
-          ${state.more ? html`
+          ${!state.showAll && state.total > state.rows.length ? html`
+            <div class="tl-more tl-more--all">
+              <button type="button" class="btn" data-action="mode" data-mode="all">
+                ${icon('archive', 'icon--sm')}<span>Vedi tutte le operazioni (${formatNumber(state.total)})</span>
+              </button>
+            </div>` : ''}
+          ${state.showAll && state.more ? html`
             <div class="tl-more">
               <button type="button" class="btn btn--sm" data-action="more" ${state.loadingMore ? 'disabled' : ''}>
                 ${icon('download', 'icon--sm')}<span>${state.loadingMore ? 'Caricamento…' : 'Carica operazioni precedenti'}</span>
@@ -132,10 +159,16 @@ export default {
       const id = ++loadId;
       state.error = '';
       try {
-        const rows = await getActivity({ type: state.type, since: since(), q: state.q, limit: PAGE });
+        const filters = { type: state.type, since: since(), q: state.q };
+        const limit = state.showAll ? PAGE : RECENT;
+        const [rows, total] = await Promise.all([
+          getActivity({ ...filters, limit }),
+          countActivity(filters).catch(() => null),
+        ]);
         if (id !== loadId) return;
         state.rows = rows;
-        state.more = rows.length === PAGE;
+        state.total = total;
+        state.more = rows.length === limit;
       } catch (err) {
         if (id !== loadId) return;
         state.error = ['PGRST205', '42P01'].includes(err.code) || /activity_log|schema cache/i.test(err.message)
@@ -158,9 +191,18 @@ export default {
 
     const reset = () => { state.rows = null; state.more = false; draw(); load(); };
 
+    const setMode = (mode) => {
+      const showAll = mode === 'all';
+      if (showAll === state.showAll) return;
+      state.showAll = showAll;
+      reset();
+      if (!showAll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     const offs = [
       on(container, 'click', '[data-action="reload"]', load),
       on(container, 'click', '[data-action="more"]', loadMore),
+      on(container, 'click', '[data-action="mode"]', (_e, el) => setMode(el.dataset.mode)),
       on(container, 'click', '[data-action="delete"]', async (_e, el) => {
         const ok = await confirmDialog({
           title: 'Togliere questa riga dalla timeline?',
@@ -171,6 +213,7 @@ export default {
         try {
           await deleteActivity(el.dataset.id);
           state.rows = state.rows.filter((r) => r.id !== el.dataset.id);
+          if (state.total) state.total -= 1;
           draw();
         } catch (err) { toast.error(err.message); }
       }),

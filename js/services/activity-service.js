@@ -5,7 +5,7 @@
  * la dashboard e il modulo Timeline leggono da qui.
  */
 
-import { list, insert, remove } from '../core/api.js';
+import { list, insert, remove, count } from '../core/api.js';
 import { ENTITY_TYPES } from '../config/domain.js';
 
 const TABLE = 'activity_log';
@@ -45,13 +45,21 @@ export async function getRecentActivity(limit = 6) {
  * Pagina della timeline con filtri.
  * @param {{ type?: string, since?: string, q?: string, limit?: number, offset?: number }} opts
  */
-export async function getActivity({ type = '', since = '', q = '', limit = 100, offset = 0 } = {}) {
-  const query = { order: 'created_at.desc', limit: String(limit), offset: String(offset) };
+function activityFilters({ type = '', since = '', q = '' } = {}) {
+  const query = {};
   if (type) query.entity_type = `eq.${type}`;
   if (since) query.created_at = `gte.${since}`;
   if (q) query.title = `ilike.*${q.replace(/[,()*%\\]/g, ' ').trim()}*`;
+  return query;
+}
+
+export async function getActivity({ type = '', since = '', q = '', limit = 100, offset = 0 } = {}) {
+  const query = { order: 'created_at.desc', limit: String(limit), offset: String(offset), ...activityFilters({ type, since, q }) };
   const rows = await list(TABLE, query);
   return rows.map(toEntry);
 }
+
+/** Quante operazioni rispettano i filtri (per "le più recenti su N"). */
+export const countActivity = (filters = {}) => count(TABLE, activityFilters(filters));
 
 export const deleteActivity = (id) => remove(TABLE, id);

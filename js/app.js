@@ -20,6 +20,9 @@ import { toast } from './components/toast.js';
 import { requireLogin } from './core/auth.js';
 import { mountMotto } from './components/motto.js';
 import { mountOfflineBar } from './components/offline-bar.js';
+import { setupAutoCaps } from './utils/autocaps.js';
+
+setupAutoCaps();
 
 const MOBILE_QUERY = '(max-width: 760px)';
 

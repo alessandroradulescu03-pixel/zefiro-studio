@@ -39,6 +39,25 @@ function groupOf(t) {
 }
 const GROUP_ORDER = ['In ritardo', 'Oggi', 'Prossimi 7 giorni', 'Più avanti', 'Senza scadenza', 'Completate'];
 
+/**
+ * Divide le attività (già in ordine di importanza) per progetto / cliente.
+ * I gruppi seguono l'attività più importante che contengono, e dentro ogni gruppo resta l'ordine di importanza.
+ */
+function byProject(ranked) {
+  const groups = new Map();
+  ranked.forEach((t, i) => {
+    const key = t.project?.id ? `p:${t.project.id}` : t.client?.id ? `c:${t.client.id}` : 'g';
+    if (!groups.has(key)) {
+      groups.set(key, t.project?.id
+        ? { name: t.project.name, sub: t.client?.name || '', icon: 'folder', items: [] }
+        : t.client?.id ? { name: t.client.name, sub: 'Cliente', icon: 'users', items: [] }
+          : { name: 'Generale', sub: '', icon: 'inbox', items: [] });
+    }
+    groups.get(key).items.push({ t, n: i + 1 });
+  });
+  return [...groups.values()];
+}
+
 /** Prima riga dei dettagli, senza il punto elenco. */
 function preview(text) {
   // toglie i segni di elenco a inizio riga: • - – — * + e "1." / "1)"
@@ -99,10 +118,12 @@ export default {
     const slot = container.querySelector('[data-slot="list"]');
     const focusSlot = container.querySelector('[data-slot="focus"]');
 
-    const taskRow = (t, n = null) => row({
+    const taskRow = (t, n = null, grouped = false) => row({
       id: t.id, action: 'edit', check: { action: 'toggle', done: t.status === 'fatto' },
       title: html`${n !== null ? html`<span class="task-num">${n}</span>` : ''}<span class="crm-row__text">${t.title}</span>`,
-      meta: html`${[t.project?.name, t.client?.name].filter(Boolean).join(' · ') || 'Generale'}${preview(t.description) ? html`<span class="task-preview"> — ${preview(t.description)}</span>` : ''}`,
+      meta: grouped
+        ? (preview(t.description) ? html`<span class="task-preview">${preview(t.description)}</span>` : '')
+        : html`${[t.project?.name, t.client?.name].filter(Boolean).join(' · ') || 'Generale'}${preview(t.description) ? html`<span class="task-preview"> — ${preview(t.description)}</span>` : ''}`,
       aside: html`${t.priority === 'alta' ? badge(PRIORITY, 'alta') : ''} ${t.status === 'in_corso' ? badge(TASK_STATUS, 'in_corso') : ''} ${t.status !== 'fatto' ? due(t.due_date) : ''}
         <button type="button" class="icon-btn" data-action="delete" data-id="${t.id}" aria-label="Elimina">${icon('trash', 'icon--sm')}</button>`,
       muted: t.status === 'fatto',
@@ -126,8 +147,13 @@ export default {
         return render(slot, html`
           ${ranked.length ? html`
             <section class="card crm-section crm-group">
-              <div class="card__head"><h3 class="card__title">${icon('sparkles')}In ordine di importanza <span class="crm-count">${ranked.length}</span></h3></div>
-              <div class="card__body"><ul class="crm-list">${ranked.map((t, i) => taskRow(t, i + 1))}</ul></div>
+              <div class="card__head"><div><h3 class="card__title">${icon('sparkles')}In ordine di importanza <span class="crm-count">${ranked.length}</span></h3>
+                <p class="card__subtitle">Divise per progetto e cliente · il numero è la posizione in ordine di importanza</p></div></div>
+              <div class="card__body">${byProject(ranked).map((g) => html`
+                <div class="task-group">
+                  <div class="task-group__head">${icon(g.icon, 'icon--sm')}<span class="task-group__name">${g.name}</span>${g.sub ? html`<span class="task-group__sub">${g.sub}</span>` : ''}<span class="crm-count">${g.items.length}</span></div>
+                  <ul class="crm-list">${g.items.map(({ t, n }) => taskRow(t, n, true))}</ul>
+                </div>`)}</div>
             </section>` : ''}
           ${done.length ? html`
             <section class="card crm-section crm-group">

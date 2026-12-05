@@ -687,3 +687,18 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
   transform-origin: left; animation: fx-strike .35s .08s cubic-bezier(.4, 0, .2, 1) both;
 }
 @keyframes fx-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- "Da fare": gruppi per progetto / cliente ---------- */
+.task-group + .task-group { margin-top: var(--sp-4, 16px); }
+.task-group__head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; margin-bottom: 2px;
+  border-radius: var(--r-sm, 8px);
+  background: var(--bg-surface-2, rgba(255, 255, 255, .04));
+  font-weight: 600; font-size: .9rem;
+}
+.task-group__head .icon { color: var(--accent); flex-shrink: 0; }
+.task-group__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-group__sub { color: var(--text-2); font-weight: 400; font-size: .82rem; white-space: nowrap; }
+.task-group__sub::before { content: "· "; }
+.task-group__head .crm-count { margin-left: auto; }

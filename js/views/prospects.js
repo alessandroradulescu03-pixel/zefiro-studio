@@ -16,6 +16,7 @@ import { emptyState } from '../components/empty-state.js';
 import { toast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
 import { formatNumber } from '../utils/format.js';
+import { contactButtons, openComposer, bindContactLog } from '../components/contact.js';
 import { badge, pageHead, button, toolbar, row, loadingList, errorBox, due } from './crm-ui.js';
 
 const STATUS_FILTER = [
@@ -96,7 +97,8 @@ export default {
     const igUrl = (handle) => `https://www.instagram.com/${encodeURIComponent(handle.replace(/^@/, ''))}/`;
 
     const quickActions = (p) => html`
-      ${p.phone ? html`<a class="icon-btn" href="tel:${p.phone.replace(/[^\d+]/g, '')}" aria-label="Chiama ${p.name}" title="Chiama">${icon('phone', 'icon--sm')}</a>` : ''}
+      ${contactButtons(p, { compact: true })}
+      ${p.phone || p.email ? html`<button type="button" class="icon-btn prospect-write" data-action="compose" data-id="${p.id}" aria-label="Scrivi a ${p.name}" title="Messaggio pronto (WhatsApp o email)">${icon('sparkles', 'icon--sm')}</button>` : ''}
       ${p.instagram ? html`<a class="icon-btn" href="${igUrl(p.instagram)}" target="_blank" rel="noopener noreferrer" aria-label="Apri Instagram di ${p.name}" title="Instagram">${icon('instagram', 'icon--sm')}</a>` : ''}
       ${p.status === 'da_contattare' ? html`<button type="button" class="btn btn--sm" data-action="contacted" data-id="${p.id}">${icon('check', 'icon--sm')}<span>Contattato</span></button>` : ''}
       ${['contattato', 'demo_inviata', 'interessato'].includes(p.status) ? html`<button type="button" class="btn btn--sm" data-action="convert" data-id="${p.id}">${icon('users', 'icon--sm')}<span>Fai cliente</span></button>` : ''}
@@ -177,6 +179,20 @@ export default {
       })),
       on(container, 'click', '[data-action="reload"]', load),
       on(container, 'click', '[data-action="edit"]', act((_e, el) => editProspect(find(el.dataset.id)))),
+      on(container, 'click', '[data-action="compose"]', (_e, el) => {
+        const p = find(el.dataset.id);
+        const first = p.status === 'da_contattare';
+        openComposer(p, {
+          kind: 'prospect',
+          template: first ? 'proposta' : p.status === 'contattato' ? 'demo' : 'ricontatto',
+          log: !first,
+          onSent: act(async (_ch, tpl) => {
+            if (tpl === 'demo' && ['da_contattare', 'contattato'].includes(p.status)) { await setProspectStatus(p, 'demo_inviata'); toast.success('Segnato come "Demo inviata".'); }
+            else if (first) { await setProspectStatus(p, 'contattato'); toast.success('Segnato come contattato.'); }
+          }),
+        });
+      }),
+      bindContactLog(container, (pid) => find(pid), 'prospect'),
       on(container, 'click', '[data-action="contacted"]', act(async (_e, el) => { await setProspectStatus(find(el.dataset.id), 'contattato'); toast.success('Segnato come contattato.'); })),
       on(container, 'click', '[data-action="convert"]', act(async (_e, el) => {
         const client = await convertProspectToClient(find(el.dataset.id));

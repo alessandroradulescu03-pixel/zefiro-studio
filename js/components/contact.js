@@ -3,6 +3,7 @@
  *
  * contactButtons(client)            → pulsanti rapidi (scheda cliente, elenco)
  * openComposer(client, { quote })   → finestra "Scrivi al cliente" con modelli
+ * openComposer(prospect, { kind: 'prospect' }) → modelli per proporre il sito
  *
  * Non manda nulla da solo: apre WhatsApp o il programma di posta con il
  * testo già scritto, e segna il contatto nella timeline.
@@ -41,10 +42,10 @@ export const mailHref = (email, subject = '', body = '') => {
 const CHANNEL_LABEL = { phone: 'chiamata', whatsapp: 'WhatsApp', email: 'email' };
 
 /** Segna il contatto nella timeline (non blocca se fallisce). */
-export function logContact(client, channel, what = '') {
+export function logContact(client, channel, what = '', entityType = 'client') {
   if (!client?.id) return;
   logActivity({
-    entityType: 'client', entityId: client.id, action: 'contacted',
+    entityType, entityId: client.id, action: 'contacted',
     title: `${client.name} — ${CHANNEL_LABEL[channel] || channel}${what ? ` · ${what}` : ''}`,
   }).catch(() => {});
 }
@@ -88,6 +89,14 @@ export function contactButtons(c, { compact = false } = {}) {
 const money = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
 const firstName = (c) => (c.contact_name || (c.kind === 'privato' ? c.name : '') || '').trim().split(/\s+/)[0] || '';
 
+const WEBSITE_LINE = {
+  nessuno: 'ho visto che non avete ancora un sito internet',
+  solo_social: 'vi ho trovato sui social ma non ho visto un vostro sito',
+  vecchio: 'ho visto il vostro sito e credo che si possa rendere molto più moderno e facile da usare da telefono',
+  ha_sito: 'ho dato un\'occhiata al vostro sito',
+  da_verificare: 'mi sono imbattuto nella vostra attività',
+};
+
 function vars(c, { quote, project } = {}) {
   const { profile, studio } = appState.get();
   const me = (profile?.name || '').trim().split(/\s+/)[0];
@@ -101,6 +110,10 @@ function vars(c, { quote, project } = {}) {
     totale: quote ? money(quote.total) : '',
     validita: quote?.valid_until ? formatDate(quote.valid_until) : '',
     progetto: project?.name || quote?.title || 'il tuo sito',
+    attivita: c.name,
+    settore: (c.sector || 'attività').toLowerCase(),
+    citta: c.city || '',
+    sitoFrase: WEBSITE_LINE[c.website_status] || WEBSITE_LINE.da_verificare,
   };
 }
 
@@ -161,10 +174,43 @@ Grazie mille!
   { id: 'libero', label: 'Messaggio libero', subject: '', text: '{saluto},\n\n\n{firma}' },
 ];
 
+/** Modelli per i prospect: aziende a cui proporre il sito. */
+export const PROSPECT_TEMPLATES = [
+  {
+    id: 'proposta', label: 'Proposta sito', subject: 'Un sito per {attivita}',
+    text: `Buongiorno, sono di {studio}: realizziamo siti web per attività della zona.
+Cercando {settore} {cittaFrase}{sitoFrase}, e mi piacerebbe proporvi un sito su misura: moderno, veloce e fatto per farvi trovare su Google.
+
+Se vi va, vi preparo una piccola demo gratuita per farvi vedere come potrebbe venire, senza impegno.
+
+Buona giornata!
+{firma}`,
+  },
+  {
+    id: 'demo', label: 'Invio demo', subject: 'La demo del sito per {attivita}',
+    text: `Buongiorno! Come promesso vi ho preparato una demo del sito per {attivita}:
+[incolla qui il link della demo]
+
+È solo una bozza: colori, testi e foto si possono cambiare come preferite. Fatemi sapere cosa ne pensate!
+
+{firma}`,
+  },
+  {
+    id: 'ricontatto', label: 'Ricontatto', subject: 'Il sito per {attivita}',
+    text: `Buongiorno, vi riscrivo per il sito di cui vi avevo parlato.
+Avete avuto modo di pensarci? Se volete possiamo sentirci 5 minuti al telefono, oppure vi mando qualche esempio dei nostri lavori.
+
+Grazie e buona giornata,
+{firma}`,
+  },
+  { id: 'libero', label: 'Messaggio libero', subject: '', text: 'Buongiorno,\n\n\n{firma}' },
+];
+
 function fill(str, v) {
   const extra = {
     validitaFrase: v.validita ? ` (valido fino al ${v.validita})` : '',
     totaleFrase: v.totale ? ` (${v.totale})` : '',
+    cittaFrase: v.citta ? `a ${v.citta}, ` : '',
   };
   return str.replace(/\{(\w+)\}/g, (_m, k) => (k in extra ? extra[k] : (v[k] ?? '')));
 }
@@ -178,14 +224,15 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea, sele
  * opts.quote / opts.project: per compilare numero, totale, nome progetto.
  * opts.template: modello da selezionare all'apertura.
  * opts.onSent(channel, templateId): chiamata dopo l'apertura di WhatsApp / email.
+ * opts.kind: 'client' (default) o 'prospect'; opts.log: false se il contatto lo registra chi chiama.
  */
-export function openComposer(c, { quote = null, project = null, template = '', onSent = null } = {}) {
+export function openComposer(c, { quote = null, project = null, template = '', onSent = null, kind = 'client', log = true } = {}) {
   const canWa = Boolean(waNumber(c.phone));
   const canMail = Boolean(c.email);
-  if (!canWa && !canMail) { toast.error('Questo cliente non ha né telefono né email: aggiungili nella scheda.'); return; }
+  if (!canWa && !canMail) { toast.error(`${kind === 'prospect' ? 'Questo prospect' : 'Questo cliente'} non ha né telefono né email: aggiungili nella scheda.`); return; }
 
   const v = vars(c, { quote, project });
-  const available = TEMPLATES.filter((t) => !t.needsQuote || quote);
+  const available = kind === 'prospect' ? PROSPECT_TEMPLATES : TEMPLATES.filter((t) => !t.needsQuote || quote);
   let current = available.find((t) => t.id === template) || available[0];
   let channel = canWa ? 'whatsapp' : 'email';
 
@@ -290,7 +337,7 @@ export function openComposer(c, { quote = null, project = null, template = '', o
     if (!el) return;
     if (el.dataset.action === 'close') return close();
     if (el.dataset.channel) return applyChannel(el.dataset.channel);
-    if (el.dataset.tpl) { applyTemplate(TEMPLATES.find((t) => t.id === el.dataset.tpl)); applyChannel(channel); return; }
+    if (el.dataset.tpl) { applyTemplate(available.find((t) => t.id === el.dataset.tpl)); applyChannel(channel); return; }
     if (el.dataset.action === 'copy') {
       const body = channel === 'email' && subject.value ? `${subject.value}\n\n${text.value}` : text.value;
       try { await navigator.clipboard.writeText(body); toast.success('Testo copiato.'); } catch { text.select(); toast.info('Selezionato: premi Cmd+C per copiare.'); }
@@ -302,7 +349,7 @@ export function openComposer(c, { quote = null, project = null, template = '', o
       const url = channel === 'whatsapp' ? waHref(c.phone, body) : mailHref(c.email, subject.value.trim(), body);
       if (channel === 'whatsapp') window.open(url, '_blank', 'noopener');
       else window.location.href = url;
-      logContact(c, channel, current.id === 'libero' ? '' : current.label.toLowerCase());
+      if (log) logContact(c, channel, current.id === 'libero' ? '' : current.label.toLowerCase(), kind);
       close();
       onSent?.(channel, current.id);
     }
@@ -316,12 +363,12 @@ export function openComposer(c, { quote = null, project = null, template = '', o
 }
 
 /** Collega i click sui pulsanti rapidi al registro dei contatti. */
-export function bindContactLog(container, findClient) {
+export function bindContactLog(container, findClient, entityType = 'client') {
   const handler = (e) => {
     const el = e.target.closest('[data-contact]');
     if (!el || !container.contains(el)) return;
     const c = findClient(el.dataset.id);
-    if (c) logContact(c, el.dataset.contact);
+    if (c) logContact(c, el.dataset.contact, '', entityType);
   };
   container.addEventListener('click', handler);
   return () => container.removeEventListener('click', handler);

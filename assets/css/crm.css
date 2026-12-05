@@ -813,6 +813,12 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
   .contact-bar { width: 100%; }
   .contact-bar__btn { flex: 1 1 calc(50% - var(--sp-2)); justify-content: flex-start; }
   .contact-mini { margin-right: 0; }
-  .composer__channel { flex-direction: column; gap: 2px; height: 56px; font-size: var(--fs-sm); }
+  .composer__channel {
+    flex-direction: column; flex-wrap: nowrap; gap: 3px;
+    height: auto; min-height: 64px; padding: var(--sp-2) var(--sp-1);
+    font-size: var(--fs-sm); text-align: center; line-height: 1.2;
+  }
+  /* "manca l'email" sempre sotto l'etichetta, centrato */
+  .composer__channel small { display: block; max-width: 100%; line-height: 1.2; }
   .composer__head, .composer__body, .composer__foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 }

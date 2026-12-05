@@ -5,6 +5,7 @@
  * e i dati del CRM sono comunque protetti lato server dalla Row Level Security.
  */
 import { AUTH } from '../config/auth.js';
+import { hideSplash } from '../components/splash.js';
 
 const STORE = 'zefiro.auth.v1';
 const base = () => AUTH.url.replace(/\/+$/, '') + '/auth/v1';
@@ -180,6 +181,7 @@ function showGate({ setup = false, onDone } = {}) {
     </form>`;
   document.body.appendChild(gate);
   document.documentElement.classList.add('is-locked');
+  hideSplash();
   if (setup) return;
 
   const form = gate.querySelector('form');

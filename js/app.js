@@ -21,6 +21,7 @@ import { requireLogin } from './core/auth.js';
 import { mountMotto } from './components/motto.js';
 import { mountOfflineBar } from './components/offline-bar.js';
 import { setupAutoCaps } from './utils/autocaps.js';
+import { hideSplash } from './components/splash.js';
 
 setupAutoCaps();
 
@@ -162,6 +163,7 @@ async function boot() {
     appState.set({ dbStatus: 'error', dbError: err.message });
     els.app.dataset.state = 'error';
     showDatabaseError(els.main, err);
+    hideSplash();
     return;
   }
 
@@ -170,7 +172,11 @@ async function boot() {
   });
 
   els.app.dataset.state = 'ready';
-  startRouter((route) => showView(els.main, route));
+  // lo splash sparisce appena la prima schermata è disegnata
+  startRouter(async (route) => {
+    await showView(els.main, route);
+    hideSplash();
+  });
 }
 
 window.addEventListener('unhandledrejection', (event) => {

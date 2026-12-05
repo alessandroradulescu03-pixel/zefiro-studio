@@ -21,3 +21,5 @@ html.is-locked .app { visibility: hidden; }
 .auth-card__text { color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
 .auth-card__error { color: var(--danger); font-size: var(--fs-sm); }
 .auth-card__btn { width: 100%; height: 44px; margin-top: 4px; }
+.auth-card { animation: auth-in 520ms var(--ease-out) both; }
+@keyframes auth-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }

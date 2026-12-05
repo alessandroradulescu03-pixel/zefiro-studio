@@ -13,6 +13,11 @@
 }
 .app[data-nav="rail"] { grid-template-columns: var(--sidebar-w-compact) minmax(0, 1fr); }
 .app[data-nav="drawer"] { grid-template-columns: minmax(0, 1fr); }
+/* Prima che il JS scelga la modalità: su telefono niente colonna vuota della sidebar */
+@media (max-width: 760px) {
+  .app:not([data-nav]) { grid-template-columns: minmax(0, 1fr); }
+  .app:not([data-nav]) .sidebar { display: none; }
+}
 
 /* ---------- Sidebar ---------- */
 .sidebar {

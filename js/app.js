@@ -95,6 +95,89 @@ function bindLayoutEvents() {
   });
 }
 
+/* ---------------- Swipe su telefono: apre e chiude il menu ---------------- */
+
+function bindSwipeNav() {
+  const EDGE = 28;            // px dal bordo sinistro in cui blocchiamo il "torna indietro" del browser
+  const MIN_DIST = 60;        // px di trascinamento per confermare
+  const MIN_SPEED = 0.35;     // px/ms: uno swipe veloce basta anche se corto
+  let drag = null;
+
+  // elementi in cui lo swipe orizzontale serve ad altro (scroll laterale, campi di testo)
+  const scrollsSideways = (el) => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.matches?.('input, textarea, select, [contenteditable="true"], [data-no-swipe]')) return true;
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  const modalOpen = () => document.getElementById('modal-root')?.childElementCount > 0;
+
+  const paint = (offset, width) => {
+    // offset: quanto è visibile la sidebar (0 = chiusa, width = aperta)
+    const x = Math.max(0, Math.min(width, offset)) - width;
+    els.sidebar.style.transform = `translateX(${x}px)`;
+    els.overlay.style.opacity = String(Math.max(0, Math.min(1, offset / width)));
+  };
+  const release = () => {
+    els.sidebar.style.transition = '';
+    els.sidebar.style.transform = '';
+    els.overlay.style.transition = '';
+    els.overlay.style.opacity = '';
+  };
+
+  document.addEventListener('touchstart', (e) => {
+    const st = appState.get();
+    if (st.navMode !== 'drawer' || e.touches.length !== 1 || modalOpen()) return;
+    const t = e.touches[0];
+    if (!st.navOpen && scrollsSideways(e.target)) return;
+    // dal bordo sinistro Safari farebbe "indietro": lo fermiamo e apriamo il menu
+    if (!st.navOpen && t.clientX <= EDGE && !e.target.closest('button, a, label, [role="button"]')) e.preventDefault();
+    drag = { x0: t.clientX, y0: t.clientY, t0: e.timeStamp, open: st.navOpen, dir: null, dx: 0, width: els.sidebar.offsetWidth || 300 };
+  }, { passive: false });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const t = e.touches[0];
+    const dx = t.clientX - drag.x0;
+    const dy = t.clientY - drag.y0;
+    if (!drag.dir) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      // deve essere chiaramente orizzontale e nella direzione giusta
+      const horizontal = Math.abs(dx) > Math.abs(dy) * 1.4;
+      const rightWay = drag.open ? dx < 0 : dx > 0;
+      if (!horizontal || !rightWay) { drag = null; return; }
+      drag.dir = 'h';
+      els.sidebar.style.transition = 'none';
+      els.overlay.style.transition = 'none';
+      els.overlay.hidden = false;
+    }
+    e.preventDefault(); // niente scroll verticale mentre si trascina il menu
+    drag.dx = dx;
+    paint(drag.open ? drag.width + dx : dx, drag.width);
+  }, { passive: false });
+
+  const end = (e) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.dir !== 'h') return;
+    const speed = Math.abs(d.dx) / Math.max(1, e.timeStamp - d.t0);
+    const done = Math.abs(d.dx) > Math.min(MIN_DIST, d.width / 3) || speed > MIN_SPEED;
+    release();
+    if (d.open) {
+      if (done) appState.set({ navOpen: false });
+    } else if (done) {
+      appState.set({ navOpen: true });
+    } else {
+      // annullato: si richiude con l'animazione normale
+      setTimeout(() => { if (!appState.get().navOpen) els.overlay.hidden = true; }, 320);
+    }
+  };
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', end);
+}
+
 /* ---------------- Schermo fisso su telefono (niente zoom) ---------------- */
 
 function lockZoom() {
@@ -148,6 +231,7 @@ async function boot() {
   syncLayout();
   applyLayout(appState.get());
   bindLayoutEvents();
+  bindSwipeNav();
 
   mountSidebar(els.sidebar);
   mountTopbar(els.topbar);

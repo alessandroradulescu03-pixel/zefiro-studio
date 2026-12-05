@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -62,7 +62,11 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(request);
+      // no-cache: chiede sempre al server se il file è cambiato (GitHub Pages
+      // altrimenti tiene i file nella cache del browser per 10 minuti)
+      const fresh = request.mode === 'navigate'
+        ? await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        : await fetch(request, { cache: 'no-cache' });
       if (fresh.ok && fresh.type === 'basic') cache.put(request, fresh.clone());
       return fresh;
     } catch {

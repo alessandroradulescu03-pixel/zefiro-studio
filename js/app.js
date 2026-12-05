@@ -112,8 +112,24 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (location.protocol !== 'https:' && !local) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[offline] service worker', err));
+  // c'era già una versione al caricamento? allora un cambio vuol dire "aggiornamento"
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let notified = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || notified) return;
+    notified = true;
+    toast.info('È disponibile una nuova versione del gestionale.', {
+      duration: 60000,
+      action: { label: 'Aggiorna', onClick: () => location.reload() },
+    });
+  });
+  window.addEventListener('load', async () => {
+    try {
+      // updateViaCache 'none': sw.js non viene mai preso dalla cache del browser
+      const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      // quando torni sull'app controlla subito se c'è un push nuovo
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    } catch (err) { console.warn('[offline] service worker', err); }
   });
 }
 

@@ -666,3 +666,24 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
   .cal-today, .cal-holiday { display: none; }
   .cal-day.is-holiday .cal-num { color: var(--warning); }
 }
+
+/* ---------- effetto "completato" ---------- */
+.crm-check.fx-pop { animation: fx-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes fx-pop { 0% { transform: scale(1); } 35% { transform: scale(.7); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.fx-ring {
+  position: fixed; z-index: 1000; pointer-events: none;
+  width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+  border: 2px solid var(--success);
+  animation: fx-ring .6s ease-out forwards;
+}
+@keyframes fx-ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.fx-spark { position: fixed; z-index: 1000; pointer-events: none; border-radius: 50%; }
+/* riga: lampo verde e titolo barrato che si disegna */
+.fx-done { position: relative; transition: background .3s var(--ease, ease); background: var(--success-soft, rgba(60, 203, 142, .12)); }
+.fx-done .crm-row__title, .fx-done .focus__title { position: relative; color: var(--text-muted, inherit); transition: color .3s; }
+.fx-done .crm-row__title::after, .fx-done .focus__title::after {
+  content: ""; position: absolute; left: 0; top: 52%; height: 2px; width: 100%;
+  background: var(--success); border-radius: 2px;
+  transform-origin: left; animation: fx-strike .35s .08s cubic-bezier(.4, 0, .2, 1) both;
+}
+@keyframes fx-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }

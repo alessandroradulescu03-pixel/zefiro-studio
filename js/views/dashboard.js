@@ -14,6 +14,7 @@ import { ENTITY_TYPES, ACTIVITY_ACTIONS } from '../config/domain.js';
 import { getDashboardData } from '../services/dashboard-service.js';
 import { icon, brandImage, BRAND } from '../components/icons.js';
 import { emptyState } from '../components/empty-state.js';
+import { completeFx } from '../components/complete-fx.js';
 import { toast } from '../components/toast.js';
 import {
   greeting, formatDateLong, formatNumber, formatRelative, formatMonthShort, plural,
@@ -69,7 +70,7 @@ export default {
       on(container, 'click', '[data-action="toggle"]', act(async (_e, el) => {
         const t = findTask(el.dataset.id);
         if (!t) return;
-        el.classList.add('is-done');
+        await completeFx(el);
         await toggleTask(t);
         toast.success(`Fatto: ${t.title} ✔`);
       })),

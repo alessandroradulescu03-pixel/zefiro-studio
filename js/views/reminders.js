@@ -6,6 +6,7 @@ import { html, render, on } from '../utils/dom.js';
 import { list, onDataChange } from '../core/api.js';
 import { editReminder, toggleReminder, deleteRow } from '../services/crm-service.js';
 import { emptyState } from '../components/empty-state.js';
+import { completeFx } from '../components/complete-fx.js';
 import { toast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
 import { formatDateTime } from '../utils/format.js';
@@ -67,7 +68,12 @@ export default {
       on(container, 'click', '[data-action="new"]', act(() => editReminder())),
       on(container, 'click', '[data-action="reload"]', load),
       on(container, 'click', '[data-action="edit"]', act((_e, el) => editReminder(find(el.dataset.id)))),
-      on(container, 'click', '[data-action="toggle"]', act((_e, el) => toggleReminder(find(el.dataset.id)))),
+      on(container, 'click', '[data-action="toggle"]', act(async (_e, el) => {
+        const r = find(el.dataset.id);
+        if (!r) return;
+        if (!r.done) await completeFx(el);
+        await toggleReminder(r);
+      })),
       on(container, 'click', '[data-action="delete"]', act((_e, el) => { const r = find(el.dataset.id); return deleteRow('reminders', r, r.title); })),
       on(container, 'input', '[data-role="search"]', (_e, el) => { state.q = el.value.trim(); draw(); }),
       on(container, 'change', '[data-role="filter"]', (_e, el) => { state.show = el.value; state.rows = null; draw(); load(); }),

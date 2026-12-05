@@ -9,6 +9,7 @@ import { TASK_STATUS, PRIORITY } from '../config/crm.js';
 import { editTask, toggleTask, deleteRow } from '../services/crm-service.js';
 import { rankTasks, stepLabel } from '../services/priority-service.js';
 import { emptyState } from '../components/empty-state.js';
+import { completeFx } from '../components/complete-fx.js';
 import { toast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
 import { daysFromToday } from '../utils/format.js';
@@ -176,7 +177,8 @@ export default {
       on(container, 'click', '[data-action="toggle"]', act(async (_e, el) => {
         const t = find(el.dataset.id);
         if (!t) return;
-        el.classList.toggle('is-done', t.status !== 'fatto');
+        if (t.status !== 'fatto') await completeFx(el);
+        else el.classList.remove('is-done');
         await toggleTask(t);
         if (t.status !== 'fatto') toast.success(`Fatto: ${t.title} ✔`);
       })),

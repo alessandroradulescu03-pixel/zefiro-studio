@@ -48,6 +48,10 @@ const igHandle = (v = '') => String(v).trim().replace(/^https?:\/\/(www\.)?insta
 /** Chat Instagram diretta con il profilo (il testo non si può precompilare: va incollato). */
 export const igDmHref = (v) => (igHandle(v) ? `https://ig.me/m/${encodeURIComponent(igHandle(v))}` : '');
 
+/** Telefono o tablet: lì il link ig.me va aperto nella stessa scheda, così iOS/Android passano all'app Instagram. */
+const isPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); // iPad con iPadOS
+
 /** Segna il contatto nella timeline (non blocca se fallisce). */
 export function logContact(client, channel, what = '', entityType = 'client') {
   if (!client?.id) return;
@@ -329,7 +333,9 @@ export function openComposer(c, { quote = null, project = null, template = '', o
     $('[data-slot="hint"]').textContent = {
       whatsapp: 'Si apre WhatsApp con il messaggio già scritto: controlla e premi invia.',
       email: `Si apre il tuo programma di posta con oggetto e testo pronti.${current.id === 'preventivo' ? ' Ricordati di allegare il PDF del preventivo.' : ''}`,
-      instagram: `Il testo viene copiato e si apre la chat con @${igHandle(c.instagram)}: incollalo (Cmd+V) e invia. Controlla di essere entrato con @${STUDIO_INSTAGRAM}.`,
+      instagram: isPhone()
+        ? `Il testo viene copiato e si apre l'app Instagram sulla chat con @${igHandle(c.instagram)}: tieni premuto, Incolla e invia. Controlla di essere entrato con @${STUDIO_INSTAGRAM}.`
+        : `Il testo viene copiato e si apre la chat con @${igHandle(c.instagram)}: incollalo (Cmd+V) e invia. Controlla di essere entrato con @${STUDIO_INSTAGRAM}.`,
     }[ch];
   };
 
@@ -372,8 +378,16 @@ export function openComposer(c, { quote = null, project = null, template = '', o
         let copied = false;
         try { copied = document.execCommand('copy'); } catch { copied = false; }
         if (!copied) navigator.clipboard?.writeText(body).catch(() => {});
-        window.open(igDmHref(c.instagram), '_blank', 'noopener');
         toast.success(`Testo copiato: incollalo nella chat di @${igHandle(c.instagram)}.`);
+        if (isPhone()) {
+          // stessa scheda + tocco dell'utente = il sistema apre direttamente l'app sulla chat
+          if (log) logContact(c, channel, current.id === 'libero' ? '' : current.label.toLowerCase(), kind);
+          close();
+          onSent?.(channel, current.id);
+          window.location.href = igDmHref(c.instagram);
+          return;
+        }
+        window.open(igDmHref(c.instagram), '_blank', 'noopener');
       } else {
         const url = channel === 'whatsapp' ? waHref(c.phone, body) : mailHref(c.email, subject.value.trim(), body);
         if (channel === 'whatsapp') window.open(url, '_blank', 'noopener');

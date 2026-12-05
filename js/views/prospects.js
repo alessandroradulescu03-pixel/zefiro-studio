@@ -98,7 +98,7 @@ export default {
 
     const quickActions = (p) => html`
       ${contactButtons(p, { compact: true })}
-      ${p.phone || p.email ? html`<button type="button" class="icon-btn prospect-write" data-action="compose" data-id="${p.id}" aria-label="Scrivi a ${p.name}" title="Messaggio pronto (WhatsApp o email)">${icon('sparkles', 'icon--sm')}</button>` : ''}
+      ${p.phone || p.email || p.instagram ? html`<button type="button" class="icon-btn prospect-write" data-action="compose" data-id="${p.id}" aria-label="Scrivi a ${p.name}" title="Messaggio pronto (WhatsApp o email)">${icon('sparkles', 'icon--sm')}</button>` : ''}
       ${p.instagram ? html`<a class="icon-btn" href="${igUrl(p.instagram)}" target="_blank" rel="noopener noreferrer" aria-label="Apri Instagram di ${p.name}" title="Instagram">${icon('instagram', 'icon--sm')}</a>` : ''}
       ${p.status === 'da_contattare' ? html`<button type="button" class="btn btn--sm" data-action="contacted" data-id="${p.id}">${icon('check', 'icon--sm')}<span>Contattato</span></button>` : ''}
       ${['contattato', 'demo_inviata', 'interessato'].includes(p.status) ? html`<button type="button" class="btn btn--sm" data-action="convert" data-id="${p.id}">${icon('users', 'icon--sm')}<span>Fai cliente</span></button>` : ''}

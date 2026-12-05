@@ -39,7 +39,14 @@ export const mailHref = (email, subject = '', body = '') => {
   return `mailto:${email}${q ? `?${q}` : ''}`;
 };
 
-const CHANNEL_LABEL = { phone: 'chiamata', whatsapp: 'WhatsApp', email: 'email' };
+const CHANNEL_LABEL = { phone: 'chiamata', whatsapp: 'WhatsApp', email: 'email', instagram: 'Instagram' };
+
+/** Account Instagram dello studio da cui scrivere i messaggi diretti. */
+export const STUDIO_INSTAGRAM = 'zefiro.web';
+
+const igHandle = (v = '') => String(v).trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+/** Chat Instagram diretta con il profilo (il testo non si può precompilare: va incollato). */
+export const igDmHref = (v) => (igHandle(v) ? `https://ig.me/m/${encodeURIComponent(igHandle(v))}` : '');
 
 /** Segna il contatto nella timeline (non blocca se fallisce). */
 export function logContact(client, channel, what = '', entityType = 'client') {
@@ -181,7 +188,7 @@ export const PROSPECT_TEMPLATES = [
     text: `Buongiorno, sono di {studio}: realizziamo siti web per attività della zona.
 Cercando {settore} {cittaFrase}{sitoFrase}, e mi piacerebbe proporvi un sito su misura: moderno, veloce e fatto per farvi trovare su Google.
 
-Se vi va, vi preparo una piccola demo gratuita per farvi vedere come potrebbe venire, senza impegno.
+Se vi va, vi preparo una piccola demo gratuita per farvi vedere come potrebbe venire, senza impegno.{igRiga}
 
 Buona giornata!
 {firma}`,
@@ -198,7 +205,7 @@ Buona giornata!
   {
     id: 'ricontatto', label: 'Ricontatto', subject: 'Il sito per {attivita}',
     text: `Buongiorno, vi riscrivo per il sito di cui vi avevo parlato.
-Avete avuto modo di pensarci? Se volete possiamo sentirci 5 minuti al telefono, oppure vi mando qualche esempio dei nostri lavori.
+Avete avuto modo di pensarci? Se volete possiamo sentirci 5 minuti al telefono, oppure vi mando qualche esempio dei nostri lavori.{igRiga}
 
 Grazie e buona giornata,
 {firma}`,
@@ -206,8 +213,9 @@ Grazie e buona giornata,
   { id: 'libero', label: 'Messaggio libero', subject: '', text: 'Buongiorno,\n\n\n{firma}' },
 ];
 
-function fill(str, v) {
+function fill(str, v, channel = '') {
   const extra = {
+    igRiga: channel === 'instagram' ? '' : `\nQualche nostro lavoro lo trovate su Instagram: @${STUDIO_INSTAGRAM}`,
     validitaFrase: v.validita ? ` (valido fino al ${v.validita})` : '',
     totaleFrase: v.totale ? ` (${v.totale})` : '',
     cittaFrase: v.citta ? `a ${v.citta}, ` : '',
@@ -229,12 +237,14 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea, sele
 export function openComposer(c, { quote = null, project = null, template = '', onSent = null, kind = 'client', log = true } = {}) {
   const canWa = Boolean(waNumber(c.phone));
   const canMail = Boolean(c.email);
-  if (!canWa && !canMail) { toast.error(`${kind === 'prospect' ? 'Questo prospect' : 'Questo cliente'} non ha né telefono né email: aggiungili nella scheda.`); return; }
+  const canIg = Boolean(igHandle(c.instagram));
+  if (!canWa && !canMail && !canIg) { toast.error(`${kind === 'prospect' ? 'Questo prospect' : 'Questo cliente'} non ha telefono, email o Instagram: aggiungili nella scheda.`); return; }
 
   const v = vars(c, { quote, project });
   const available = kind === 'prospect' ? PROSPECT_TEMPLATES : TEMPLATES.filter((t) => !t.needsQuote || quote);
   let current = available.find((t) => t.id === template) || available[0];
-  let channel = canWa ? 'whatsapp' : 'email';
+  let channel = canWa ? 'whatsapp' : canIg ? 'instagram' : 'email';
+  let edited = false; // se scrivi tu nel testo, cambiare canale non lo sovrascrive
 
   const root = document.getElementById('modal-root');
   const before = document.activeElement;
@@ -255,6 +265,9 @@ export function openComposer(c, { quote = null, project = null, template = '', o
         <div class="composer__channels" role="radiogroup" aria-label="Come vuoi scrivere">
           <button type="button" role="radio" class="composer__channel composer__channel--whatsapp" data-channel="whatsapp" ${canWa ? '' : 'disabled'}>
             ${icon('message', 'icon--sm')}<span>WhatsApp</span>${canWa ? '' : html`<small>manca il telefono</small>`}
+          </button>
+          <button type="button" role="radio" class="composer__channel composer__channel--instagram" data-channel="instagram" ${canIg ? '' : 'disabled'}>
+            ${icon('instagram', 'icon--sm')}<span>Instagram</span>${canIg ? '' : html`<small>manca il profilo</small>`}
           </button>
           <button type="button" role="radio" class="composer__channel composer__channel--email" data-channel="email" ${canMail ? '' : 'disabled'}>
             ${icon('mail', 'icon--sm')}<span>Email</span>${canMail ? '' : html`<small>manca l'email</small>`}
@@ -288,29 +301,36 @@ export function openComposer(c, { quote = null, project = null, template = '', o
 
   const applyTemplate = (t) => {
     current = t;
-    subject.value = fill(t.subject, v);
-    text.value = fill(t.text, v);
+    subject.value = fill(t.subject, v, channel);
+    text.value = fill(t.text, v, channel);
+    edited = false;
     backdrop.querySelectorAll('.composer__tpl').forEach((b) => b.classList.toggle('is-active', b.dataset.tpl === t.id));
     const caret = text.value.indexOf('• \n');
-    text.focus();
+    text.focus({ preventScroll: true });
     if (caret >= 0) text.setSelectionRange(caret + 2, caret + 2);
+    else { text.setSelectionRange(0, 0); text.scrollTop = 0; }
   };
 
   const applyChannel = (ch) => {
+    const changed = ch !== channel;
     channel = ch;
+    if (changed && !edited) applyTemplate(current);
     backdrop.querySelectorAll('.composer__channel').forEach((b) => {
       const on = b.dataset.channel === ch;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-checked', String(on));
     });
-    $('.composer__subject').hidden = ch !== 'email';
-    $('[data-action="send"]').innerHTML = String(ch === 'whatsapp'
-      ? html`${icon('message', 'icon--sm')}<span>Apri WhatsApp</span>`
-      : html`${icon('mail', 'icon--sm')}<span>Apri email</span>`);
-    $('[data-slot="hint"]').textContent = ch === 'whatsapp'
-      ? 'Si apre WhatsApp con il messaggio già scritto: controlla e premi invia.'
-      : 'Si apre il tuo programma di posta con oggetto e testo pronti.'
-        + (current.id === 'preventivo' ? ' Ricordati di allegare il PDF del preventivo.' : '');
+    $('.composer__subject').style.display = ch === 'email' ? '' : 'none';
+    $('[data-action="send"]').innerHTML = String({
+      whatsapp: html`${icon('message', 'icon--sm')}<span>Apri WhatsApp</span>`,
+      email: html`${icon('mail', 'icon--sm')}<span>Apri email</span>`,
+      instagram: html`${icon('instagram', 'icon--sm')}<span>Copia e apri Instagram</span>`,
+    }[ch]);
+    $('[data-slot="hint"]').textContent = {
+      whatsapp: 'Si apre WhatsApp con il messaggio già scritto: controlla e premi invia.',
+      email: `Si apre il tuo programma di posta con oggetto e testo pronti.${current.id === 'preventivo' ? ' Ricordati di allegare il PDF del preventivo.' : ''}`,
+      instagram: `Il testo viene copiato e si apre la chat con @${igHandle(c.instagram)}: incollalo (Cmd+V) e invia. Controlla di essere entrato con @${STUDIO_INSTAGRAM}.`,
+    }[ch];
   };
 
   const close = () => {
@@ -323,7 +343,7 @@ export function openComposer(c, { quote = null, project = null, template = '', o
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab') return;
-    const items = [...backdrop.querySelectorAll(FOCUSABLE)].filter((el) => !el.closest('[hidden]'));
+    const items = [...backdrop.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
@@ -346,15 +366,27 @@ export function openComposer(c, { quote = null, project = null, template = '', o
     if (el.dataset.action === 'send') {
       const body = text.value.trim();
       if (!body) { text.focus(); return; }
-      const url = channel === 'whatsapp' ? waHref(c.phone, body) : mailHref(c.email, subject.value.trim(), body);
-      if (channel === 'whatsapp') window.open(url, '_blank', 'noopener');
-      else window.location.href = url;
+      if (channel === 'instagram') {
+        // copia subito (prima di aprire la nuova scheda, poi il browser non lo permette più)
+        text.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch { copied = false; }
+        if (!copied) navigator.clipboard?.writeText(body).catch(() => {});
+        window.open(igDmHref(c.instagram), '_blank', 'noopener');
+        toast.success(`Testo copiato: incollalo nella chat di @${igHandle(c.instagram)}.`);
+      } else {
+        const url = channel === 'whatsapp' ? waHref(c.phone, body) : mailHref(c.email, subject.value.trim(), body);
+        if (channel === 'whatsapp') window.open(url, '_blank', 'noopener');
+        else window.location.href = url;
+      }
       if (log) logContact(c, channel, current.id === 'libero' ? '' : current.label.toLowerCase(), kind);
       close();
       onSent?.(channel, current.id);
     }
   });
   document.addEventListener('keydown', onKey, true);
+  text.addEventListener('input', () => { edited = true; });
+  subject.addEventListener('input', () => { edited = true; });
 
   root.appendChild(backdrop);
   document.body.style.overflow = 'hidden';

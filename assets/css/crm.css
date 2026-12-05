@@ -781,7 +781,7 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
 .composer__eyebrow { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .1em; color: var(--zf-sky); }
 .composer__to { font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; overflow-wrap: anywhere; }
 .composer__body { padding: 0 var(--sp-6) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); overflow-y: auto; }
-.composer__channels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.composer__channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .composer__channel {
   display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
   height: 46px; border-radius: var(--r-md);
@@ -795,6 +795,8 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
 .composer__channel--whatsapp.is-active .icon { color: #3FD67E; }
 .composer__channel--email.is-active { border-color: var(--warning); background: rgba(242, 184, 75, .1); color: #fff; }
 .composer__channel--email.is-active .icon { color: var(--warning); }
+.composer__channel--instagram.is-active { border-color: #E1306C; background: rgba(225, 48, 108, .12); color: #fff; }
+.composer__channel--instagram.is-active .icon { color: #F0679A; }
 .composer__templates { display: flex; flex-wrap: wrap; gap: 6px; }
 .composer__tpl {
   height: 30px; padding: 0 12px; border-radius: var(--r-full);
@@ -811,5 +813,6 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
   .contact-bar { width: 100%; }
   .contact-bar__btn { flex: 1 1 calc(50% - var(--sp-2)); justify-content: flex-start; }
   .contact-mini { margin-right: 0; }
+  .composer__channel { flex-direction: column; gap: 2px; height: 56px; font-size: var(--fs-sm); }
   .composer__head, .composer__body, .composer__foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 }

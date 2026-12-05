@@ -88,9 +88,8 @@ export const MODULES = [
     label: 'Preventivi',
     section: 'management',
     icon: 'file-text',
-    status: 'planned',
-    description: 'Creazione e monitoraggio dei preventivi inviati ai clienti.',
-    features: ['Voci e importi', 'Stato di approvazione', 'Validità'],
+    status: 'ready',
+    load: () => import('../views/quotes.js'),
   },
   {
     id: 'notes',

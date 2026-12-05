@@ -159,7 +159,7 @@ In navigazione privata alcuni browser limitano o cancellano IndexedDB alla chius
 ## CRM su Supabase (Clienti, Richieste, Progetti, Attività, Promemoria)
 
 I dati del CRM sono salvati su **Supabase** (progetto `zefiro-gestionale`) e sono gli stessi su ogni dispositivo.
-Le altre parti (preventivi, note, timeline, impostazioni) restano per ora in IndexedDB.
+Anche preventivi, note, timeline e impostazioni sono su Supabase (IndexedDB resta come copia locale delle impostazioni).
 
 - Schema del database: `supabase/crm-schema.sql` (tabelle, collegamenti, indici, Row Level Security).
 - Collegamento: `js/config/auth.js` (Project URL + chiave **publishable**; mai la chiave secret/service_role).
@@ -178,6 +178,19 @@ Le altre parti (preventivi, note, timeline, impostazioni) restano per ora in Ind
   I nomi già presenti vengono saltati.
 - "Fai cliente" crea un cliente (stato Lead) con i dati del prospect e li collega.
 - Nel Calendario la data "Ricontattare il" compare come voce **Ricontatti prospect**.
+
+### Preventivi
+
+- Schema: `supabase/quotes-schema.sql` (da eseguire dopo `crm-schema.sql`).
+- Vista: `js/views/quotes.js` (`#/preventivi`), stile in `assets/css/quotes.css`.
+- Elenco con riepilogo (bozze, in attesa, accettati, tasso di accettazione), ricerca e filtri per stato;
+  un preventivo inviato con la validità passata compare come **Scaduto**.
+- Editor (`#/preventivi/<id>`, nuovo: `#/preventivi/nuovo`) con anteprima del documento in tempo reale:
+  cliente o destinatario libero, voci (quantità, unità, prezzo, dettagli), sconto %, IVA (anche regime forfettario),
+  validità, condizioni di pagamento e note. Salvataggio automatico.
+- **Stampa / PDF**: stampa solo il documento in A4 (dal dialogo di stampa scegli "Salva come PDF").
+- Numerazione automatica `ANNO-001`, duplicazione, e da un preventivo accettato si crea il progetto collegato.
+- La scadenza della validità dei preventivi inviati compare tra le **Prossime scadenze** della dashboard.
 
 ### Timeline
 

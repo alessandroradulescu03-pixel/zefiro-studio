@@ -20,7 +20,7 @@ const PAGE = 100;
 
 const TYPE_FILTER = [
   { value: '', label: 'Tutti i tipi' },
-  ...Object.entries(ENTITY_TYPES).filter(([k]) => k !== 'quote').map(([value, t]) => ({ value, label: t.label })),
+  ...Object.entries(ENTITY_TYPES).map(([value, t]) => ({ value, label: t.label })),
 ];
 
 const PERIOD_FILTER = [
@@ -31,7 +31,7 @@ const PERIOD_FILTER = [
 ];
 
 /** Le schede con pagina di dettaglio; gli altri tipi portano all'elenco del modulo. */
-const HAS_DETAIL = ['clients', 'requests', 'projects'];
+const HAS_DETAIL = ['clients', 'requests', 'projects', 'quotes'];
 
 const timeFmt = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
 const pad = (n) => String(n).padStart(2, '0');

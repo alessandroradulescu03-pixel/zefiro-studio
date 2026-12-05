@@ -360,9 +360,10 @@ const DELETE_TEXT = {
   reminders: (n) => [`Eliminare il promemoria "${n}"?`, 'L\'operazione non si può annullare.'],
   notes: (n) => [`Eliminare la nota "${n}"?`, 'L\'operazione non si può annullare.'],
   prospects: (n) => [`Eliminare il prospect "${n}"?`, 'L\'operazione non si può annullare. Se è già diventato cliente, il cliente resta.'],
+  quotes: (n) => [`Eliminare il preventivo "${n}"?`, 'L\'operazione non si può annullare. Se ne è nato un progetto, il progetto resta.'],
 };
 const WITH_FILES = ['clients', 'requests', 'projects', 'tasks', 'notes'];
-const ENTITY = { clients: 'client', requests: 'request', projects: 'project', tasks: 'task', reminders: 'reminder', notes: 'note', prospects: 'prospect' };
+const ENTITY = { clients: 'client', requests: 'request', projects: 'project', tasks: 'task', reminders: 'reminder', notes: 'note', prospects: 'prospect', quotes: 'quote' };
 
 /** Chiede conferma ed elimina. Restituisce true se eliminato. */
 export async function deleteRow(table, row, name) {

@@ -65,6 +65,23 @@ export const WEBSITE_STATUS = opts([
   ['da_verificare', 'Da verificare', ''],
 ]);
 
+export const QUOTE_STATUS = opts([
+  ['bozza', 'Bozza', ''],
+  ['inviato', 'Inviato', 'info'],
+  ['accettato', 'Accettato', 'success'],
+  ['rifiutato', 'Rifiutato', 'danger'],
+  ['scaduto', 'Scaduto', 'warning'], // non salvato: inviato con validità passata
+]);
+
+export const QUOTE_VAT = opts([
+  ['22', 'IVA 22%'],
+  ['10', 'IVA 10%'],
+  ['4', 'IVA 4%'],
+  ['0', 'Senza IVA (regime forfettario)'],
+]);
+
+export const QUOTE_UNITS = ['a corpo', 'ore', 'giorni', 'mesi', 'anni', 'pz'];
+
 /** Etichetta e colore di un valore. */
 export function labelOf(list, value) {
   return list.find((o) => o.value === value) || { value, label: value || '—', tone: '' };

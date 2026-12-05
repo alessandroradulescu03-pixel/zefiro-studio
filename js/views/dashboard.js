@@ -218,7 +218,7 @@ function deadlinesCard(data) {
                     <span class="deadline__month">${formatMonthShort(date)}</span>
                   </span>
                   <div class="list-row__main">
-                    <p class="list-row__title"><a class="dash-link" href="${d.type === 'project' ? hrefFor('projects', d.id) : hrefFor(type.module)}">${d.title}</a></p>
+                    <p class="list-row__title"><a class="dash-link" href="${['project', 'quote'].includes(d.type) ? hrefFor(type.module, d.id) : hrefFor(type.module)}">${d.title}</a></p>
                     <p class="list-row__meta">${type.label}</p>
                   </div>
                   <span class="badge ${badgeFor(d.days)}">${dueLabel(d.days)}</span>

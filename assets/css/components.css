@@ -330,6 +330,9 @@
   .modal__foot { flex-direction: column-reverse; }
   .modal__foot .btn { width: 100%; }
   .modal__secondary { margin-right: 0; }
+  /* ordine dall'alto: azione principale, azione secondaria (es. Chiudi), Annulla */
+  .modal__foot .modal__secondary { order: 1; }
+  .modal__foot .btn--primary { order: 2; }
 }
 
 /* ---------- Skeleton ---------- */

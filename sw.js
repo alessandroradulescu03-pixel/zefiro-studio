@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [

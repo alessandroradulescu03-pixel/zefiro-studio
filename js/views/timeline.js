@@ -1,8 +1,7 @@
 /**
  * Timeline (#/timeline): cronologia di tutte le operazioni fatte nel
  * gestionale, raggruppate per giorno, con filtri per tipo e periodo.
- * Di base mostra solo le più recenti; "Vedi tutte" apre l'archivio completo
- * (a pagine da 100).
+ * Divisa in pagine da 20 operazioni: la prima pagina sono le più recenti.
  * I dati arrivano dalla tabella "activity_log" (supabase/timeline-schema.sql).
  */
 
@@ -18,8 +17,7 @@ import { icon } from '../components/icons.js';
 import { formatDateLong, formatNumber, startOfDay } from '../utils/format.js';
 import { pageHead, toolbar, loadingList, errorBox } from './crm-ui.js';
 
-const RECENT = 15;   // operazioni mostrate all'apertura
-const PAGE = 100;    // pagina dell'archivio completo
+const PAGE_SIZE = 20; // operazioni per pagina
 
 const TYPE_FILTER = [
   { value: '', label: 'Tutti i tipi' },
@@ -59,14 +57,13 @@ function linkFor(a) {
 
 export default {
   mount(container) {
-    const state = { type: '', period: 'all', q: '', rows: null, error: '', more: false, loadingMore: false, showAll: false, total: null };
+    const state = { type: '', period: 'all', q: '', rows: null, error: '', page: 1, total: null };
     let timer;
     let loadId = 0;
 
     render(container, html`
       <div class="view-enter">
-        ${pageHead({ eyebrow: 'Management', title: 'Timeline', text: 'Le ultime cose successe nel gestionale. Se ti serve, puoi aprire tutta la cronologia.' })}
-        <div data-slot="mode"></div>
+        ${pageHead({ eyebrow: 'Management', title: 'Timeline', text: 'Tutto quello che è successo nel gestionale, dal più recente, diviso in pagine.' })}
         ${toolbar({
           placeholder: 'Cerca un cliente, un progetto, un prospect…',
           filters: [
@@ -74,25 +71,56 @@ export default {
             { name: 'period', label: 'Periodo', options: PERIOD_FILTER, value: state.period },
           ],
         })}
-        <div class="card"><div class="card__body" data-slot="list"></div></div>
+        <div class="card tl-card">
+          <div class="tl-bar" data-slot="bar"></div>
+          <div class="card__body" data-slot="list"></div>
+          <div class="tl-foot" data-slot="pager"></div>
+        </div>
       </div>`);
     const slot = container.querySelector('[data-slot="list"]');
-    const modeSlot = container.querySelector('[data-slot="mode"]');
+    const barSlot = container.querySelector('[data-slot="bar"]');
+    const pagerSlot = container.querySelector('[data-slot="pager"]');
+    const card = container.querySelector('.tl-card');
 
-    const totalText = () => (state.total === null ? '' : `${formatNumber(state.total)} ${state.total === 1 ? 'operazione' : 'operazioni'}`);
+    const pages = () => (state.total ? Math.max(1, Math.ceil(state.total / PAGE_SIZE)) : 1);
 
-    const drawMode = () => render(modeSlot, html`
-      <div class="tl-mode">
-        <div class="tl-mode__tabs" role="tablist" aria-label="Quante operazioni mostrare">
-          <button type="button" role="tab" class="tl-mode__tab" data-action="mode" data-mode="recent" aria-selected="${String(!state.showAll)}">${icon('clock', 'icon--sm')}<span>Più recenti</span></button>
-          <button type="button" role="tab" class="tl-mode__tab" data-action="mode" data-mode="all" aria-selected="${String(state.showAll)}">${icon('archive', 'icon--sm')}<span>Tutte${state.total !== null ? html` <span class="tl-mode__n">${formatNumber(state.total)}</span>` : ''}</span></button>
-        </div>
-        <p class="tl-mode__info">${state.rows && state.total !== null
-          ? (state.showAll
-            ? `Stai vedendo ${formatNumber(state.rows.length)} di ${totalText()}`
-            : `Le ${formatNumber(Math.min(RECENT, state.rows.length))} più recenti su ${totalText()}`)
-          : ''}</p>
-      </div>`);
+    /** Numeri da mostrare: 1 … 4 5 6 … 12 */
+    const pageList = () => {
+      const last = pages();
+      const p = state.page;
+      const set = new Set([1, last, p - 1, p, p + 1].filter((n) => n >= 1 && n <= last));
+      if (p <= 3) [2, 3, 4].forEach((n) => n <= last && set.add(n));
+      if (p >= last - 2) [last - 1, last - 2, last - 3].forEach((n) => n >= 1 && set.add(n));
+      const sorted = [...set].sort((a, b) => a - b);
+      const out = [];
+      sorted.forEach((n, i) => { if (i && n - sorted[i - 1] > 1) out.push('…'); out.push(n); });
+      return out;
+    };
+
+    const arrows = (small = false) => html`
+      <button type="button" class="icon-btn tl-pager__arrow tl-pager__prev" data-action="page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} aria-label="Pagina precedente" title="Più recenti"><span class="tl-flip">${icon('chevron-right', 'icon--sm')}</span></button>
+      ${small ? html`<span class="tl-pager__where">${formatNumber(state.page)} / ${formatNumber(pages())}</span>` : ''}
+      <button type="button" class="icon-btn tl-pager__arrow tl-pager__next" data-action="page" data-page="${state.page + 1}" ${state.page >= pages() ? 'disabled' : ''} aria-label="Pagina successiva" title="Meno recenti">${icon('chevron-right', 'icon--sm')}</button>`;
+
+    const drawPager = () => {
+      if (!state.rows || state.error || !state.total) { render(barSlot, ''); render(pagerSlot, ''); return; }
+      const from = (state.page - 1) * PAGE_SIZE + 1;
+      const to = from + state.rows.length - 1;
+      render(barSlot, html`
+        <p class="tl-bar__info">
+          ${state.page === 1 ? html`<strong>Le più recenti</strong> · ` : ''}operazioni <strong>${formatNumber(from)}–${formatNumber(to)}</strong> di ${formatNumber(state.total)}
+        </p>
+        ${pages() > 1 ? html`<div class="tl-pager tl-pager--mini">${arrows(true)}</div>` : ''}`);
+      render(pagerSlot, pages() > 1 ? html`
+        <nav class="tl-pager" aria-label="Pagine della timeline">
+          ${arrows()}
+          <div class="tl-pager__nums">
+            ${pageList().map((n) => (n === '…'
+              ? html`<span class="tl-pager__gap">…</span>`
+              : html`<button type="button" class="tl-pager__num ${n === state.page ? 'is-current' : ''}" data-action="page" data-page="${n}" ${n === state.page ? 'aria-current="page"' : ''} aria-label="Pagina ${n}">${formatNumber(n)}</button>`))}
+          </div>
+        </nav>` : '');
+    };
 
     const since = () => {
       if (state.period === 'all') return '';
@@ -102,7 +130,7 @@ export default {
     };
 
     const draw = () => {
-      drawMode();
+      drawPager();
       if (state.error) return render(slot, errorBox(state.error));
       if (!state.rows) return render(slot, loadingList());
       if (!state.rows.length) {
@@ -140,18 +168,6 @@ export default {
                 })}
               </ol>
             </section>`)}
-          ${!state.showAll && state.total > state.rows.length ? html`
-            <div class="tl-more tl-more--all">
-              <button type="button" class="btn" data-action="mode" data-mode="all">
-                ${icon('archive', 'icon--sm')}<span>Vedi tutte le operazioni (${formatNumber(state.total)})</span>
-              </button>
-            </div>` : ''}
-          ${state.showAll && state.more ? html`
-            <div class="tl-more">
-              <button type="button" class="btn btn--sm" data-action="more" ${state.loadingMore ? 'disabled' : ''}>
-                ${icon('download', 'icon--sm')}<span>${state.loadingMore ? 'Caricamento…' : 'Carica operazioni precedenti'}</span>
-              </button>
-            </div>` : ''}
         </div>`);
     };
 
@@ -160,15 +176,15 @@ export default {
       state.error = '';
       try {
         const filters = { type: state.type, since: since(), q: state.q };
-        const limit = state.showAll ? PAGE : RECENT;
         const [rows, total] = await Promise.all([
-          getActivity({ ...filters, limit }),
+          getActivity({ ...filters, limit: PAGE_SIZE, offset: (state.page - 1) * PAGE_SIZE }),
           countActivity(filters).catch(() => null),
         ]);
         if (id !== loadId) return;
-        state.rows = rows;
         state.total = total;
-        state.more = rows.length === limit;
+        // la pagina non esiste più (es. righe tolte): torna all'ultima
+        if (!rows.length && state.page > 1) { state.page = pages(); return load(); }
+        state.rows = rows;
       } catch (err) {
         if (id !== loadId) return;
         state.error = ['PGRST205', '42P01'].includes(err.code) || /activity_log|schema cache/i.test(err.message)
@@ -178,31 +194,22 @@ export default {
       draw();
     };
 
-    const loadMore = async () => {
-      state.loadingMore = true; draw();
-      try {
-        const rows = await getActivity({ type: state.type, since: since(), q: state.q, limit: PAGE, offset: state.rows.length });
-        state.rows = [...state.rows, ...rows];
-        state.more = rows.length === PAGE;
-      } catch (err) { toast.error(err.message); }
-      state.loadingMore = false;
+    const reset = () => { state.rows = null; state.page = 1; draw(); load(); };
+
+    const goTo = async (page) => {
+      const target = Math.min(Math.max(1, page), pages());
+      if (target === state.page) return;
+      state.page = target;
+      state.rows = null;
       draw();
-    };
-
-    const reset = () => { state.rows = null; state.more = false; draw(); load(); };
-
-    const setMode = (mode) => {
-      const showAll = mode === 'all';
-      if (showAll === state.showAll) return;
-      state.showAll = showAll;
-      reset();
-      if (!showAll) window.scrollTo({ top: 0, behavior: 'smooth' });
+      await load();
+      const top = card.getBoundingClientRect().top + window.scrollY - 90;
+      if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
     };
 
     const offs = [
       on(container, 'click', '[data-action="reload"]', load),
-      on(container, 'click', '[data-action="more"]', loadMore),
-      on(container, 'click', '[data-action="mode"]', (_e, el) => setMode(el.dataset.mode)),
+      on(container, 'click', '[data-action="page"]', (_e, el) => goTo(Number(el.dataset.page))),
       on(container, 'click', '[data-action="delete"]', async (_e, el) => {
         const ok = await confirmDialog({
           title: 'Togliere questa riga dalla timeline?',
@@ -212,9 +219,7 @@ export default {
         if (!ok) return;
         try {
           await deleteActivity(el.dataset.id);
-          state.rows = state.rows.filter((r) => r.id !== el.dataset.id);
-          if (state.total) state.total -= 1;
-          draw();
+          load(); // riempie la pagina con la riga successiva
         } catch (err) { toast.error(err.message); }
       }),
       on(container, 'input', '[data-role="search"]', (_e, el) => {

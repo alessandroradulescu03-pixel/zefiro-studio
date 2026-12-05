@@ -115,7 +115,7 @@ const taskFields = (projects, clients) => [
   { name: 'priority', label: 'Priorità', type: 'select', options: PRIORITY, default: 'media' },
   { name: 'due_date', label: 'Scadenza', type: 'date' },
   { name: 'description', label: 'Dettagli', type: 'textarea', maxLength: 10000, rows: 5, bullets: true,
-    placeholder: 'Scrivi qui… partiamo da qui ✍️' },
+    placeholder: 'Cosa c’è da fare? Scrivi qui i dettagli…' },
 ];
 
 const reminderFields = (projects, clients) => [

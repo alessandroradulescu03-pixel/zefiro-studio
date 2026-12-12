@@ -236,7 +236,24 @@
 .cal-more { font-size: 11px; color: var(--text-2); padding-left: 6px; }
 .cal-dots { display: none; gap: 3px; justify-content: center; flex-wrap: wrap; }
 
-.cal-agenda { position: sticky; top: calc(var(--topbar-h, 64px) + var(--sp-4)); }
+.cal-side { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
+.cal-agenda { min-width: 0; }
+
+/* Riquadro "Senza scadenza" sotto le cose del giorno */
+.cal-undated .card__subtitle { font-size: var(--fs-xs); }
+.cal-undated__count {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px;
+  border-radius: 999px; background: var(--info-soft); color: var(--zf-sky); font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+}
+.cal-undated__group {
+  display: flex; align-items: center; gap: 6px; margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3);
+}
+.cal-undated__group:first-child { margin-top: 0; }
+.cal-undated__group span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cal-undated .crm-list { max-height: 320px; overflow-y: auto; }
+.cal-undated__drag { cursor: grab; }
+.cal-undated__drag.is-dragging { opacity: .4; }
 .cal-agenda__foot { justify-content: flex-start; flex-wrap: wrap; }
 .cal-ico--task { color: var(--zf-sky); }
 .cal-ico--request { color: var(--warning); }
@@ -246,6 +263,7 @@
 @media (max-width: 1100px) {
   .cal-layout { grid-template-columns: minmax(0, 1fr); }
   .cal-agenda { position: static; }
+  .cal-side { position: static; }
 }
 @media (max-width: 760px) {
   .cal-bar { flex-direction: column; align-items: stretch; }
@@ -822,3 +840,4 @@ body.is-cal-dragging, body.is-cal-dragging * { cursor: grabbing !important; -web
   .composer__channel small { display: block; max-width: 100%; line-height: 1.2; }
   .composer__head, .composer__body, .composer__foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 }
+.cal-chip--ghost.crm-row { list-style: none; border-radius: var(--r-md); max-width: 340px; box-shadow: var(--shadow-lg, 0 12px 30px rgba(0,0,0,.4)); }

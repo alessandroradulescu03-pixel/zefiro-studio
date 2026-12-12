@@ -12,7 +12,7 @@ import { html, render, on } from '../utils/dom.js';
 import { hrefFor } from '../config/modules.js';
 import { replaceSegments } from '../core/router.js';
 import { list, update, onDataChange } from '../core/api.js';
-import { TASK_STATUS, REQUEST_STATUS, PROJECT_STATUS, PROSPECT_STATUS, OPEN_PROSPECTS, labelOf } from '../config/crm.js';
+import { TASK_STATUS, REQUEST_STATUS, PROJECT_STATUS, PROSPECT_STATUS, OPEN_PROSPECTS, OPEN_REQUESTS, labelOf } from '../config/crm.js';
 import { editTask, editReminder, editProspect, toggleTask, toggleReminder } from '../services/crm-service.js';
 import { logActivity } from '../services/activity-service.js';
 import { emptyState } from '../components/empty-state.js';
@@ -152,6 +152,7 @@ export default {
       ? today : dayKey(month);
     let types = loadTypes();
     let byDay = null;   // Map dayKey → eventi
+    let undated = null; // { tasks: [...], requests: [...] } — cose senza data, sempre visibili
     let error = '';
     let loadId = 0;
 
@@ -172,6 +173,11 @@ export default {
           // se la tabella prospect non è ancora stata creata, il calendario funziona lo stesso
           list('prospects', { and: `(follow_up_date.gte.${fromD},follow_up_date.lt.${toD})`, order: 'follow_up_date.asc', limit: '1000' }).catch(() => []),
         ]);
+        // Da fare senza scadenza e contatti ancora da gestire: non dipendono dal mese mostrato
+        const [noDate, openReq] = await Promise.all([
+          list('tasks', { select: 'id,title,status,priority,due_date,project:projects(id,name),client:clients(id,name)', due_date: 'is.null', status: 'neq.fatto', order: 'created_at.asc', limit: '200' }),
+          list('requests', { select: 'id,title,status,source,received_at,contact_name,client:clients(id,name)', status: `in.(${OPEN_REQUESTS.join(',')})`, order: 'received_at.asc', limit: '200' }),
+        ]);
         if (id !== loadId) return;
         const map = new Map();
         const add = (key, ev) => { if (!key) return; if (!map.has(key)) map.set(key, []); map.get(key).push(ev); };
@@ -187,6 +193,12 @@ export default {
           meta: [p.sector, p.phone || p.instagram].filter(Boolean).join(' · '), sort: 4, done: !OPEN_PROSPECTS.includes(p.status) }));
         map.forEach((evs) => evs.sort((a, b) => a.done - b.done || a.sort - b.sort || String(a.time || '').localeCompare(String(b.time || ''))));
         byDay = map;
+        undated = {
+          tasks: noDate.map((t) => ({ type: 'task', id: t.id, title: t.title, done: false, row: t,
+            meta: [t.project?.name, t.client?.name].filter(Boolean).join(' · ') })),
+          requests: openReq.map((r) => ({ type: 'request', id: r.id, title: r.title, done: false, row: r,
+            meta: [r.client?.name || r.contact_name, shortDay(dayKey(new Date(r.received_at)))].filter(Boolean).join(' · ') })),
+        };
         error = '';
       } catch (err) {
         if (id !== loadId) return;
@@ -273,6 +285,7 @@ export default {
               </div>
             </section>
 
+            <div class="cal-side">
             <section class="card cal-agenda" aria-labelledby="cal-agenda-title">
               <div class="card__head">
                 <div>
@@ -286,6 +299,8 @@ export default {
                 ${button('new-reminder-day', 'Promemoria', { small: true })}
               </div>
             </section>
+            ${undatedCard()}
+            </div>
           </div>
         </div>`);
     };
@@ -329,16 +344,79 @@ export default {
       })}</ul>`;
     };
 
+    /** Riquadro "Senza scadenza": cose da fare senza data e contatti ancora da gestire. */
+    const undatedCard = () => {
+      const tasks = undated?.tasks || [];
+      const reqs = undated?.requests || [];
+      const total = tasks.length + reqs.length;
+      const row = (e) => {
+        const isTask = e.type === 'task';
+        const main = html`
+          <span class="crm-row__main">
+            <span class="crm-row__title">${e.title}</span>
+            ${e.meta ? html`<span class="crm-row__meta">${isTask ? e.meta : `Arrivato ${e.meta}`}</span>` : ''}
+          </span>`;
+        return html`
+          <li class="crm-row cal-item cal-item--${e.type} ${isTask ? 'cal-undated__drag' : ''}"
+            ${isTask ? html`data-drag="1" data-type="task" data-id="${e.id}" title="${e.title} — trascina su un giorno per dargli una data"` : ''}>
+            ${isTask
+              ? html`<button type="button" class="crm-check" data-action="toggle" data-type="task" data-id="${e.id}" aria-label="Segna come fatto" aria-pressed="false">${icon('check', 'icon--sm')}</button>`
+              : html`<span class="list-row__icon cal-ico--request">${icon('inbox', 'icon--sm')}</span>`}
+            ${isTask
+              ? html`<button type="button" class="crm-row__link" data-action="open" data-type="task" data-id="${e.id}">${main}</button>`
+              : html`<a class="crm-row__link" href="${hrefFor('requests', e.id)}">${main}</a>`}
+            <span class="crm-row__aside">
+              ${isTask ? html`
+                <span class="cal-move">
+                  <button type="button" class="icon-btn" data-action="move-pick" title="Dai una data" aria-label="Dai una data a &quot;${e.title}&quot;">${icon('calendar', 'icon--sm')}</button>
+                  <input type="date" class="cal-move__input" data-role="move-date" data-type="task" data-id="${e.id}" value="${selected}" tabindex="-1" aria-hidden="true"
+                    style="position:absolute;right:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none">
+                </span>` : badge(REQUEST_STATUS, e.row.status)}
+            </span>
+          </li>`;
+      };
+      return html`
+        <section class="card cal-undated" aria-labelledby="cal-undated-title">
+          <div class="card__head">
+            <div>
+              <h3 class="card__title" id="cal-undated-title">${icon('inbox')}Senza scadenza${undated ? html` <span class="cal-undated__count">${total}</span>` : ''}</h3>
+              <p class="card__subtitle">Sempre sotto controllo. Trascina una cosa da fare su un giorno per darle una data.</p>
+            </div>
+          </div>
+          <div class="card__body">
+            ${!undated ? html`<p class="crm-empty">Caricamento…</p>`
+              : !total ? emptyState({ icon: 'check', title: 'Tutto in ordine', text: 'Nessuna cosa da fare senza data e nessun contatto in arrivo da gestire.', compact: true })
+              : html`
+                ${tasks.length ? html`
+                  <p class="cal-undated__group">${icon('check-square', 'icon--sm')}Da fare senza data <span>${tasks.length}</span></p>
+                  <ul class="crm-list">${tasks.map(row)}</ul>` : ''}
+                ${reqs.length ? html`
+                  <p class="cal-undated__group">${icon('inbox', 'icon--sm')}Contatti in arrivo da gestire <span>${reqs.length}</span></p>
+                  <ul class="crm-list">${reqs.map(row)}</ul>` : ''}`}
+          </div>
+          <div class="card__foot cal-agenda__foot">
+            ${button('new-task-undated', 'Da fare senza data', { small: true })}
+          </div>
+        </section>`;
+    };
+
     /* ---------- spostamento ---------- */
     const find = (type, id) => {
       for (const evs of byDay?.values() || []) { const e = evs.find((x) => x.type === type && x.id === id); if (e) return e; }
-      return null;
+      return undated?.tasks.find((x) => x.type === type && x.id === id) || null;
     };
 
     /** Sposta subito nella griglia (senza aspettare il server). */
     const moveLocal = (ev, fromKey, toKey) => {
-      const fromList = byDay.get(fromKey) || [];
-      byDay.set(fromKey, fromList.filter((x) => x !== ev));
+      if (!fromKey) {
+        // era senza data: esce dal riquadro ed entra nella griglia
+        if (undated) undated.tasks = undated.tasks.filter((x) => x !== ev);
+        ev.sort = 2;
+        ev.meta = ev.meta || '';
+      } else {
+        const fromList = byDay.get(fromKey) || [];
+        byDay.set(fromKey, fromList.filter((x) => x !== ev));
+      }
       if (!byDay.has(toKey)) byDay.set(toKey, []);
       byDay.get(toKey).push(ev);
     };
@@ -519,6 +597,7 @@ export default {
       on(container, 'change', '[data-role="move-date"]', (_e, el) => { if (el.value) moveEvent(el.dataset.type, el.dataset.id, el.value); }),
       on(container, 'click', '[data-action="new-task"]', act(() => editTask(null, { due_date: selected }))),
       on(container, 'click', '[data-action="new-task-day"]', act(() => editTask(null, { due_date: selected }))),
+      on(container, 'click', '[data-action="new-task-undated"]', act(() => editTask(null, {}))),
       on(container, 'click', '[data-action="new-reminder"]', act(() => editReminder(null, { remind_at: at9(selected) }))),
       on(container, 'click', '[data-action="new-reminder-day"]', act(() => editReminder(null, { remind_at: at9(selected) }))),
       on(container, 'click', '[data-action="reload"]', load),

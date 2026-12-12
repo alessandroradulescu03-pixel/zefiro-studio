@@ -113,7 +113,6 @@ export default {
           { name: 'sort', label: 'Ordine', options: SORT_FILTER, value: state.sort },
         ] })}
         <div data-slot="list"></div>
-        <button type="button" class="fab" data-action="new" aria-label="Nuova cosa da fare">${icon('plus')}</button>
       </div>`);
     const slot = container.querySelector('[data-slot="list"]');
     const focusSlot = container.querySelector('[data-slot="focus"]');

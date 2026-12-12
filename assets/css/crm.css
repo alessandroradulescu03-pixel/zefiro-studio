@@ -528,8 +528,6 @@ button.attach__name:hover { color: var(--zf-sky); text-decoration: underline; }
 .crm-check { touch-action: manipulation; }
 .crm-check:active { transform: scale(0.9); }
 
-/* pulsante + flottante (solo telefono) */
-.fab { display: none; }
 
 /* ---------- Offline ---------- */
 .offline-bar {
@@ -552,19 +550,6 @@ button.attach__name:hover { color: var(--zf-sky); text-decoration: underline; }
   .focus__list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .fab {
-    position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: var(--z-topbar);
-    display: grid; place-items: center;
-    width: 56px; height: 56px; border-radius: 50%;
-    background: linear-gradient(145deg, var(--zf-blue), var(--zf-sky));
-    color: var(--zf-white);
-    box-shadow: 0 12px 30px -10px rgba(23, 101, 232, 0.8);
-  }
-  .fab:active { transform: scale(0.94); }
-  .fab .icon { width: 24px; height: 24px; }
-  html.is-offline .fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-  /* spazio in fondo alla pagina: l'ultima riga si può far salire sopra il + */
-  .main:has(.fab) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .offline-bar { border-radius: var(--r-lg); }
   .attach__item { grid-template-columns: 36px minmax(0, 1fr) auto; }
   .attach__meta { display: none; }

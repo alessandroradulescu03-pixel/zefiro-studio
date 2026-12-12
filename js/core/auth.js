@@ -177,7 +177,7 @@ const greeting = () => {
 };
 
 /** Sfondo video del login (assets/video, generato con Higgsfield). Se manca resta lo sfondo in CSS. */
-const LOGIN_VIDEO = { enabled: false, webm: 'assets/video/login-wind.webm', mp4: 'assets/video/login-wind.mp4', poster: 'assets/video/login-wind.jpg' };
+const LOGIN_VIDEO = { enabled: true, webm: 'assets/video/login-wind.webm', mp4: 'assets/video/login-wind.mp4', poster: 'assets/video/login-wind.jpg' };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Video di sfondo: solo se le animazioni sono attive e non si sta risparmiando dati. Muto, senza audio. */

@@ -12,8 +12,8 @@
  */
 
 const WINDOW_MS = 2000;           // dopo l'apertura di una sezione, per quanto si anima ciò che compare (i dati arrivano dal server)
-const STAGGER_MS = 30;            // ritardo tra un elemento e il successivo
-const MAX_STAGGER = 8;            // oltre questo numero entrano tutti insieme (l'ultima riga arriva entro ~0,5 s)
+const STAGGER_MS = 45;            // ritardo tra un elemento e il successivo
+const MAX_STAGGER = 12;           // oltre questo numero entrano tutti insieme
 const COUNT_MS = 900;             // durata del conteggio dei numeri
 
 /** Blocchi che entrano a cascata. */

@@ -63,7 +63,7 @@
   box-shadow: inset 0 1px 0 rgba(255,255,255,.2);
   transition: background var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
-.sb__round:hover { background: rgba(255,255,255,.26); transform: scale(1.06); }
+.sb__round:hover { background: rgba(255,255,255,.26); }
 .sb__round[hidden], .sb__close { display: none; }
 .app[data-nav="drawer"] .sb__close { display: grid; }
 
@@ -95,12 +95,47 @@
   transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
 .sb__item:hover { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); color: #fff; }
-.sb__item:active { transform: scale(.98); }
+.sb__item:active { transform: scale(.97); }
+
+/* ---------- animazioni al passaggio del mouse (barra aperta e chiusa) ---------- */
+.sb__item { transition: background 220ms ease, color 220ms ease, transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 220ms ease; }
+/* l'icona fa un piccolo "salto" ruotando */
+.sb__item:hover .sb__ico { --hov: 1.16; --rot: -8deg; }
+/* barra aperta: la pillola scivola un po' a destra e si illumina, con un riflesso che la attraversa */
+.app:not([data-nav="rail"]) .sb__item:not([aria-current="page"]):hover {
+  transform: translateX(5px);
+  border-color: rgba(120, 180, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 24px -12px rgba(29, 99, 230, .75);
+}
+.app:not([data-nav="rail"]) .sb__item:not([aria-current="page"]) { overflow: hidden; }
+.app:not([data-nav="rail"]) .sb__item:not([aria-current="page"])::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(160, 210, 255, .22) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app:not([data-nav="rail"]) .sb__item:not([aria-current="page"]):hover::after { transform: translateX(130%); }
+.app:not([data-nav="rail"]) .sb__item:hover .sb__label { letter-spacing: .01em; }
+.sb__label { transition: letter-spacing 300ms ease; }
+/* voce attiva: l'icona pulsa leggermente */
+.sb__item[aria-current="page"]:hover .sb__ico { --hov: 1.12; --rot: 0deg; }
+/* barra chiusa: cerchio che si illumina con un alone azzurro (la pillola non si sposta, così il suggerimento resta al suo posto) */
+.app[data-nav="rail"] .sb__item:hover { background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.06)); }
+.app[data-nav="rail"] .sb__item:hover .sb__ico { box-shadow: 0 0 0 6px rgba(57, 184, 244, .14), 0 0 18px rgba(57, 184, 244, .45); }
+/* striscia, anello, profilo e pulsanti tondi */
+.sb__strip-btn, .sb__strip-main, .sb__avatar, .sb__ring, .sb__logo, .sb__today-go { transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease, box-shadow 200ms ease; }
+.sb__strip-btn:hover { transform: scale(1.12); }
+.sb__strip-main:hover { transform: scale(1.1) rotate(90deg); }
+.sb__brand:hover .sb__logo { transform: scale(1.08) rotate(-6deg); }
+.sb__today:hover .sb__ring { transform: rotate(-20deg) scale(1.06); }
+.sb__today:hover .sb__today-go { transform: translateX(3px); }
+.sb__user:hover .sb__avatar { transform: scale(1.08); }
+.sb__round:hover { transform: scale(1.1) rotate(-10deg); }
 .sb__ico {
   display: grid; place-items: center; flex-shrink: 0;
   width: 32px; height: 32px; border-radius: 50%;
-  transform: scale(var(--dock, 1));
-  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background var(--dur-2) var(--ease);
+  transform: scale(calc(var(--dock, 1) * var(--hov, 1))) rotate(var(--rot, 0deg));
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
 .sb__ico .icon { width: 18px; height: 18px; }
 .sb__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -136,7 +171,8 @@
   padding: 10px 0 16px;
   border-radius: 23px;
   background: var(--sb-active);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 1px 0 0 rgba(255,255,255,.08), 0 12px 30px -14px rgba(29, 99, 230, .9);
+  box-shadow: 0 12px 30px -14px rgba(29, 99, 230, .9);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14), transparent 60px); /* luce solo in cima */
   color: #fff;
 }
 .sb__strip-main {
@@ -146,7 +182,6 @@
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -8px rgba(0, 10, 40, .7);
   transition: transform var(--dur-2) var(--ease);
 }
-.sb__strip-main:hover { transform: translateY(-2px) scale(1.05); }
 .sb__strip-line { width: 18px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.18); }
 .sb__strip-btn {
   display: grid; place-items: center;
@@ -164,19 +199,23 @@
 
 /* la voce attiva si allunga fino alla striscia e ci si "fonde" con due angoli rovesciati */
 .app[data-nav="full"] .sb__item[aria-current="page"] {
+  /* un pezzo unico con la striscia: stesso colore pieno, nessun bordo, 1px sovrapposto */
+  background: var(--sb-active);
+  border: 0;
   box-shadow: none;
-  margin-right: -12px; width: calc(100% + 12px);
+  margin-right: -13px; width: calc(100% + 13px);
+  padding-left: 9px; /* compensa il bordo tolto: il testo non si sposta */
   border-radius: 999px 0 0 999px;
   z-index: 2;
 }
 .app[data-nav="full"] .sb__item[aria-current="page"]::before,
 .app[data-nav="full"] .sb__item[aria-current="page"]::after {
   content: ""; position: absolute; left: auto; right: 0; top: auto; bottom: auto;
-  width: 16px; height: 16px; border-radius: 0; pointer-events: none;
+  width: 22px; height: 22px; border-radius: 0; pointer-events: none;
 }
-.app[data-nav="full"] .sb .sb__item[aria-current="page"]::before { content: ""; top: -16px; background: radial-gradient(circle at 0 0, transparent 15.5px, var(--sb-active) 16px); }
-.app[data-nav="full"] .sb__item[aria-current="page"]::after { bottom: -16px; background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--sb-active) 16px); }
-.app[data-nav="full"] .sb__item[aria-current="page"] .sb__badge { margin-right: 12px; }
+.app[data-nav="full"] .sb .sb__item[aria-current="page"]::before { content: ""; top: -22px; background: radial-gradient(circle at 0 0, transparent 21.5px, var(--sb-active) 22px); }
+.app[data-nav="full"] .sb__item[aria-current="page"]::after { bottom: -22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--sb-active) 22px); }
+.app[data-nav="full"] .sb__item[aria-current="page"] .sb__badge { margin-right: 13px; }
 
 /* ---------- piede ---------- */
 .sb__foot {
@@ -274,5 +313,6 @@
 .app[data-nav="drawer"] .sb { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb__ico { transform: none !important; }
+  .sb__ico, .sb__item, .sb__item::after, .sb__strip-btn, .sb__strip-main, .sb__avatar, .sb__ring, .sb__logo, .sb__today-go, .sb__round { transform: none !important; }
 }
+[data-motion="reduced"] .sb__ico, [data-motion="reduced"] .sb__item, [data-motion="reduced"] .sb__item::after { transform: none !important; }

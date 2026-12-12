@@ -1,7 +1,7 @@
 # Intestazioni di sicurezza per Cloudflare Pages (il file non viene pubblicato,
 # Cloudflare lo legge e applica le regole a tutte le pagine).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://lguktbqwsplabptuvmgu.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://lguktbqwsplabptuvmgu.supabase.co wss://lguktbqwsplabptuvmgu.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer

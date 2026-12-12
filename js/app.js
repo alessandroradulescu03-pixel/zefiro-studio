@@ -18,6 +18,7 @@ import { mountSidebar, DESKTOP_QUERY } from './components/sidebar.js';
 import { mountTopbar } from './components/topbar.js';
 import { toast } from './components/toast.js';
 import { requireLogin } from './core/auth.js';
+import { startRealtime } from './core/realtime.js';
 import { mountMotto } from './components/motto.js';
 import { mountOfflineBar } from './components/offline-bar.js';
 import { setupAutoCaps } from './utils/autocaps.js';
@@ -254,6 +255,9 @@ async function boot() {
   onVersionChange(() => {
     toast.info('Il database è stato aggiornato in un\'altra scheda. Ricarica la pagina per continuare.', { duration: 10000 });
   });
+
+  // modifiche fatte da un altro dispositivo → le viste si aggiornano subito
+  startRealtime();
 
   els.app.dataset.state = 'ready';
   // lo splash sparisce appena la prima schermata è disegnata

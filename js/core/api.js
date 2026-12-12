@@ -25,7 +25,37 @@ export function onDataChange(fn) {
   bus.addEventListener('change', handler);
   return () => bus.removeEventListener('change', handler);
 }
-const emit = (table, type, id) => bus.dispatchEvent(new CustomEvent('change', { detail: { table, type, id } }));
+const emit = (table, type, id) => {
+  if (id) recentLocal.set(`${table}:${id}`, Date.now());
+  bus.dispatchEvent(new CustomEvent('change', { detail: { table, type, id } }));
+};
+
+/* ---- Modifiche arrivate da altri dispositivi (js/core/realtime.js) ----
+ * Le nostre stesse scritture tornano indietro anche dal tempo reale: quelle
+ * appena fatte qui si ignorano (le viste si sono già aggiornate).
+ * Più avvisi ravvicinati diventano un solo ricaricamento.
+ */
+const recentLocal = new Map();
+const LOCAL_ECHO_MS = 4000;
+const pending = new Map();
+let flushTimer = null;
+
+export function notifyRemoteChange(table, type, id) {
+  const now = Date.now();
+  recentLocal.forEach((t, k) => { if (now - t > LOCAL_ECHO_MS) recentLocal.delete(k); });
+  if (id && recentLocal.has(`${table}:${id}`)) return; // è una modifica fatta da questo dispositivo
+  if (table === 'activity_log' && type === 'insert') return; // la cronologia segue sempre un'altra modifica: basta quella
+  pending.set(table, { table, type, id, remote: true });
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    const changes = [...pending.values()];
+    pending.clear();
+    // "*" = rientro dopo una disconnessione: non sappiamo cosa è cambiato, si ridisegna la pagina aperta
+    if (changes.some((c) => c.table === '*')) { window.dispatchEvent(new HashChangeEvent('hashchange')); return; }
+    // un avviso per tabella: ogni vista ricarica solo se le interessa
+    changes.forEach((c) => bus.dispatchEvent(new CustomEvent('change', { detail: c })));
+  }, 350);
+}
 
 /* ---------------- Copia offline delle letture ----------------
  * Ogni lettura riuscita viene salvata nel browser (Cache Storage).

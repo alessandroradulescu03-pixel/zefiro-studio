@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -26,7 +26,7 @@ const APP_FILES = [
   'js/components/modal.js', 'js/components/motto.js', 'js/components/offline-bar.js', 'js/components/sidebar.js', 'js/components/splash.js',
   'js/components/toast.js', 'js/components/topbar.js',
   'js/config/auth.js', 'js/config/crm.js', 'js/config/domain.js', 'js/config/modules.js',
-  'js/core/api.js', 'js/core/auth.js', 'js/core/database.js', 'js/core/preferences.js', 'js/core/router.js',
+  'js/core/api.js', 'js/core/auth.js', 'js/core/database.js', 'js/core/preferences.js', 'js/core/realtime.js', 'js/core/router.js',
   'js/core/state.js', 'js/core/storage.js', 'js/core/view-manager.js',
   'js/services/activity-service.js', 'js/services/crm-service.js', 'js/services/dashboard-service.js',
   'js/services/priority-service.js', 'js/services/settings-service.js',

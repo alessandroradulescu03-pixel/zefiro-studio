@@ -251,7 +251,7 @@
 }
 .cal-undated__group:first-child { margin-top: 0; }
 .cal-undated__group span { margin-left: auto; font-variant-numeric: tabular-nums; }
-.cal-undated .crm-list { max-height: 320px; overflow-y: auto; }
+.cal-undated .crm-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 .cal-undated__drag { cursor: grab; }
 .cal-undated__drag.is-dragging { opacity: .4; }
 .cal-agenda__foot { justify-content: flex-start; flex-wrap: wrap; }
@@ -276,8 +276,10 @@
   .cal-chips { display: none; }
   .cal-dots { display: flex; }
   .cal-dots .cal-dot { width: 6px; height: 6px; }
-  .cal-agenda .crm-row { flex-wrap: nowrap; }
-  .cal-agenda .crm-row__aside { width: auto; padding-left: 0 !important; }
+  .cal-agenda .crm-row, .cal-undated .crm-row { flex-wrap: nowrap; }
+  .cal-agenda .crm-row__aside, .cal-undated .crm-row__aside { width: auto; padding-left: 0 !important; }
+  /* sul telefono la lista non scorre dentro il riquadro: scorre tutta la pagina */
+  .cal-undated .crm-list { max-height: none; overflow: visible; }
 }
 
 /* ==========================================================

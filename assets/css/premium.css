@@ -690,3 +690,44 @@ img, svg, video { max-width: 100%; }
   .modal.modal--form .modal__scroll { padding: 20px 26px; }
   .modal.modal--form .modal__foot { padding: 16px 26px; }
 }
+
+/* ==========================================================
+   Effetto "completato" (js/components/complete-fx.js)
+   ========================================================== */
+/* il cerchio si riempie di verde dal centro, poi rimbalza */
+.crm-check.fx-check { animation: fx-check-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes fx-check-pop {
+  0% { transform: scale(1); box-shadow: inset 0 0 0 0 #3CCB8E, 0 0 0 0 rgba(60, 203, 142, 0); }
+  38% { transform: scale(.84); box-shadow: inset 0 0 0 14px #3CCB8E, 0 0 0 0 rgba(60, 203, 142, .5); }
+  70% { transform: scale(1.14); box-shadow: inset 0 0 0 14px #3CCB8E, 0 0 0 8px rgba(60, 203, 142, 0); }
+  100% { transform: scale(1); box-shadow: 0 6px 16px -6px rgba(60, 203, 142, .8); }
+}
+/* la spunta si disegna */
+.crm-check.fx-check svg { overflow: visible; }
+.crm-check.fx-check svg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fx-draw 380ms cubic-bezier(0.65, 0, 0.35, 1) 200ms forwards; }
+@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+
+/* anello e scintille: discreti */
+.fx-ring { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1.5px solid #5BE0A8; box-shadow: 0 0 12px rgba(60, 203, 142, .6); animation: fx-ring2 700ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both; }
+@keyframes fx-ring2 { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+
+/* la riga: niente blocco verde, un'onda di luce la attraversa */
+.fx-done { background: none !important; position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; }
+.fx-done::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 14px;
+  background: linear-gradient(90deg, transparent, rgba(60, 203, 142, .16) 35%, rgba(57, 184, 244, .10) 60%, transparent);
+  transform: translateX(-100%); opacity: 0;
+  animation: fx-wave 760ms cubic-bezier(0.25, 0.8, 0.3, 1) 120ms both;
+}
+@keyframes fx-wave { 0% { transform: translateX(-100%); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+.focus__item.fx-done { border-color: rgba(60, 203, 142, .45); box-shadow: 0 0 0 1px rgba(60, 203, 142, .2), 0 16px 34px -20px rgba(60, 203, 142, .6); transition: border-color 300ms ease, box-shadow 300ms ease; }
+/* titolo: si attenua e una linea sottile lo attraversa */
+.fx-done .crm-row__title, .fx-done .focus__title { color: #7F97BD; transition: color 420ms ease 160ms; }
+.fx-done .crm-row__title::after, .fx-done .focus__title::after {
+  height: 1.5px; top: 54%; border-radius: 2px;
+  background: linear-gradient(90deg, #5BE0A8, #39B8F4);
+  box-shadow: 0 0 6px rgba(60, 203, 142, .6);
+  animation: fx-strike 460ms cubic-bezier(0.65, 0, 0.35, 1) 220ms both;
+}
+.fx-done .crm-row__meta, .fx-done .focus__meta { opacity: .55; transition: opacity 400ms ease 200ms; }
+.fx-done .crm-row__title, .fx-done .focus__title { width: fit-content; max-width: 100%; }

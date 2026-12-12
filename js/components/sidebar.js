@@ -35,7 +35,7 @@ export function mountSidebar(el) {
     <div class="sb">
       <div class="sb__head">
         <a class="sb__brand" href="${hrefFor('dashboard')}" aria-label="ZEFIRO Studio Manager — Dashboard">
-          <span class="sb__logo">${brandImage('assets/img/brand/zefiro-simbolo-trasparente.svg', { className: 'sb__symbol', width: 30, height: 24 })}</span>
+          <span class="sb__logo">${brandImage('assets/img/brand/zefiro-simbolo-trasparente.svg', { className: 'sb__symbol', width: 30, height: 24 })}<span class="sb__logo-open">${icon('chevrons-right', 'icon--sm')}</span></span>
           <span class="sb__brand-text"><strong>ZEFIRO</strong><small>Studio Manager</small></span>
         </a>
         <button type="button" class="sb__round sb__toggle" data-action="collapse-sidebar" aria-label="Riduci barra" title="Riduci barra">${icon('chevrons-left', 'icon--sm')}</button>
@@ -44,9 +44,6 @@ export function mountSidebar(el) {
 
       <nav class="sb__nav" aria-label="Moduli">
         <span class="sb__pill" aria-hidden="true"></span>
-        <button type="button" class="sb__item sb__expand" data-action="expand-sidebar" aria-label="Espandi barra laterale" data-tooltip="Espandi">
-          <span class="sb__ico">${icon('chevrons-right', 'icon--sm')}</span>
-        </button>
         ${SECTIONS.map((section) => html`
           <div class="sb__section">
             <p class="sb__section-title" id="nav-${section.id}">${section.label}</p>
@@ -66,7 +63,7 @@ export function mountSidebar(el) {
 
       <div class="sb__foot">
         <a class="sb__today" href="${hrefFor('tasks')}" data-tooltip="Da fare oggi">
-          <span class="sb__ring" data-slot="ring" style="--p:0"><span class="sb__ring-ico">${icon('target', 'icon--sm')}</span></span>
+          <span class="sb__ring" data-slot="ring" style="--p:0"><span class="sb__wave"></span><span class="sb__wave sb__wave--2"></span><span class="sb__ring-pct" data-slot="ring-pct">–</span></span>
           <span class="sb__today-text"><strong>Oggi</strong><small data-slot="today-label">Caricamento…</small></span>
           <span class="sb__today-go">Vai</span>
         </a>
@@ -93,7 +90,7 @@ export function mountSidebar(el) {
   const act = (fn) => async () => { try { await fn(); } catch (err) { toast.error(err.message); } };
   on(el, 'click', '[data-action="close-nav"]', () => appState.set({ navOpen: false }));
   on(el, 'click', '[data-action="collapse-sidebar"]', () => updatePreferences({ sidebarCompact: true }));
-  on(el, 'click', '[data-action="expand-sidebar"]', () => updatePreferences({ sidebarCompact: false }));
+  on(el, 'click', '.sb__brand.is-expander', (e) => { e.preventDefault(); updatePreferences({ sidebarCompact: false }); });
   on(el, 'click', '[data-action="quick-task"]', act(() => editTask(null, { due_date: todayKey() })));
   on(el, 'click', '[data-action="quick-reminder"]', act(() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return editReminder(null, { remind_at: d.toISOString() }); }));
 
@@ -229,6 +226,8 @@ export function mountSidebar(el) {
       });
       const pct = todayAll ? Math.round((todayDone / todayAll) * 100) : 0;
       el.querySelector('[data-slot="ring"]').style.setProperty('--p', String(pct));
+      el.querySelector('[data-slot="ring-pct"]').textContent = todayAll ? `${pct}%` : '–';
+      el.querySelector('.sb__today').dataset.tooltip = todayAll ? `Oggi: ${todayDone}/${todayAll} fatte (${pct}%)` : 'Oggi: niente in scadenza';
       el.querySelector('[data-slot="today-label"]').textContent = todayAll
         ? `${todayDone}/${todayAll} fatte · ${pct}%`
         : 'Niente in scadenza';
@@ -255,7 +254,12 @@ export function mountSidebar(el) {
       if (!animate) setTimeout(() => placePill(false), 360);
     }
     el.querySelector('[data-slot="strip-label"]').textContent = getModuleById(state.route?.id)?.label || '';
-    el.querySelector('.sb__expand').hidden = !(state.navMode === 'rail' && window.matchMedia(DESKTOP_QUERY).matches);
+    // barra chiusa su computer: il logo riapre la barra
+    const canExpand = state.navMode === 'rail' && window.matchMedia(DESKTOP_QUERY).matches;
+    const brand = el.querySelector('.sb__brand');
+    brand.classList.toggle('is-expander', canExpand);
+    brand.dataset.tooltip = canExpand ? 'Espandi la barra' : '';
+    brand.setAttribute('aria-label', canExpand ? 'Espandi la barra laterale' : 'ZEFIRO Studio Manager — Dashboard');
     el.querySelector('.sb__toggle').hidden = state.navMode !== 'full';
 
     const name = state.profile.name || 'Profilo da configurare';

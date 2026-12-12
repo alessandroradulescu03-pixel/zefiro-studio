@@ -19,6 +19,8 @@ import { toast } from '../components/toast.js';
 import { icon, BRAND } from '../components/icons.js';
 import { formatDate, formatNumber, daysFromToday } from '../utils/format.js';
 import { badge, pageHead, button, toolbar, row, loadingList, errorBox, money } from './crm-ui.js';
+import { mountIncassi } from './incassi-panel.js';
+import { editIncasso } from '../services/incassi-service.js';
 
 /* ======================= Calcoli ======================= */
 
@@ -110,6 +112,8 @@ function mountList(container) {
         text: 'Crea, invia e segui i tuoi preventivi: dall\'offerta al progetto in un clic.',
         actions: html`<a class="btn btn--primary" href="${hrefFor('quotes', 'nuovo')}">${icon('plus', 'icon--sm')}<span>Nuovo preventivo</span></a>`,
       })}
+      <div data-slot="incassi"></div>
+      <h2 class="quote-section-title">${icon('file-text', 'icon--sm')}Preventivi</h2>
       <div data-slot="stats"></div>
       <div data-slot="toolbar"></div>
       <div class="card"><div class="card__body" data-slot="list"></div></div>
@@ -233,9 +237,10 @@ function mountList(container) {
     onDataChange((d) => { if (['quotes', 'clients'].includes(d.table)) load(); }),
   ];
 
+  const offIncassi = mountIncassi(container.querySelector('[data-slot="incassi"]'));
   draw();
   load();
-  return () => offs.forEach((off) => off());
+  return () => { offs.forEach((off) => off()); offIncassi(); };
 }
 
 /** Copia come nuova bozza, con numero e date di oggi. */
@@ -328,6 +333,7 @@ function mountEditor(container, id) {
           ${q.project_id
             ? html`<a class="btn btn--sm" href="${hrefFor('projects', q.project_id)}">${icon('folder', 'icon--sm')}<span>Apri progetto</span></a>`
             : html`<button type="button" class="btn btn--sm btn--primary" data-action="project">${icon('rocket', 'icon--sm')}<span>Crea progetto</span></button>`}
+          <button type="button" class="btn btn--sm" data-action="incasso">${icon('plus', 'icon--sm')}<span>Registra incasso</span></button>
         </div>` : ''}
       ${q.status === 'bozza' && q.id ? html`<p class="qe-callout">${icon('info', 'icon--sm')}<span>Quando l'hai mandato al cliente, segnalo come <strong>Inviato</strong>: la scadenza della validità comparirà in dashboard.</span></p>` : ''}`);
   };
@@ -766,6 +772,10 @@ function mountEditor(container, id) {
     }),
     on(container, 'change', '[data-field="valid_until"], [data-field="issue_date"]', () => drawStatus()),
     on(container, 'click', '[data-action="status"]', act((_e, el) => setStatus(el.dataset.status))),
+    on(container, 'click', '[data-action="incasso"]', act(() => {
+      const q = state.q;
+      return editIncasso(null, { quote_id: q.id, client_id: q.client_id || null, description: q.title || `Preventivo ${q.number}` });
+    })),
     on(container, 'click', '[data-action="project"]', act(createProject)),
     on(container, 'click', '[data-action="print"]', act(print)),
     on(container, 'click', '[data-action="send-client"]', act(async () => {

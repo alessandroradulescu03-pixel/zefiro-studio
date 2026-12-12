@@ -53,7 +53,17 @@
   background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,.08) 60%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 20px -8px rgba(0,0,0,.6);
 }
-.sb__symbol { width: 28px; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 20, 80, .5)); }
+.sb__symbol { width: 28px; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 20, 80, .5)); transition: opacity 200ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.sb__logo { position: relative; }
+.sb__logo-open {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  color: #fff; opacity: 0; transform: translateX(-6px);
+  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sb__brand.is-expander { cursor: pointer; }
+.sb__brand.is-expander:hover .sb__symbol { opacity: 0; transform: scale(.6) rotate(-20deg); }
+.sb__brand.is-expander:hover .sb__logo-open { opacity: 1; transform: none; }
+.sb__brand.is-expander:hover .sb__logo { background: radial-gradient(circle at 35% 30%, rgba(120,190,255,.55), rgba(29,99,230,.5) 70%); }
 .sb__brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .sb__brand-text strong { font-size: 15px; letter-spacing: .14em; }
 .sb__brand-text small { font-size: 11.5px; color: rgba(255,255,255,.7); white-space: nowrap; }
@@ -129,7 +139,7 @@
 .sb__strip-btn:hover { transform: scale(1.12); }
 .sb__strip-main:hover { transform: scale(1.1) rotate(90deg); }
 .sb__brand:hover .sb__logo { transform: scale(1.08) rotate(-6deg); }
-.sb__today:hover .sb__ring { transform: rotate(-20deg) scale(1.06); }
+.sb__today:hover .sb__ring { transform: scale(1.08); }
 .sb__today:hover .sb__today-go { transform: translateX(3px); }
 .sb__user:hover .sb__avatar { transform: scale(1.08); }
 .sb__round:hover { transform: scale(1.1) rotate(-10deg); }
@@ -150,7 +160,6 @@
 }
 .sb__badge[hidden] { display: none; }
 .sb__tag { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); padding: 2px 7px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; }
-.sb__expand { display: none; }
 
 /* via la lineetta blu della barra vecchia (layout.css) */
 .sb .nav-link[aria-current="page"]::before { content: none; }
@@ -237,15 +246,32 @@
   transition: background var(--dur-2) var(--ease);
 }
 .sb__today:hover { background: rgba(255,255,255,.12); }
+/* palla che si riempie di liquido fino alla percentuale delle cose di oggi fatte */
 .sb__ring {
   --p: 0;
-  position: relative; display: grid; place-items: center; flex-shrink: 0;
-  width: 40px; height: 40px; border-radius: 50%;
-  background: conic-gradient(var(--zf-sky) calc(var(--p) * 1%), rgba(255,255,255,.12) 0);
-  transition: --p 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative; display: grid; place-items: center; flex-shrink: 0; isolation: isolate;
+  width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.14), rgba(255,255,255,.03) 60%), #0A1838;
+  box-shadow: inset 0 0 0 2px rgba(57, 184, 244, .45), inset 0 -6px 12px rgba(0,0,0,.35), 0 6px 16px -8px rgba(57, 184, 244, .6);
+  transition: --p 1100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.sb__ring::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #0A1B3D; }
-.sb__ring-ico { position: relative; color: var(--zf-sky); display: grid; }
+/* due onde (quadrati arrotondati che ruotano): il bordo del liquido si muove */
+.sb__wave {
+  position: absolute; z-index: -1; left: -55%; width: 210%; height: 210%;
+  top: calc((100 - var(--p)) * 1% - 6%);
+  border-radius: 42%;
+  background: linear-gradient(180deg, #5CCBFF, #1D63E6 45%);
+  animation: sb-wave 6s linear infinite;
+}
+.sb__wave--2 { border-radius: 38%; opacity: .45; background: #8FDCFF; top: calc((100 - var(--p)) * 1% - 9%); animation-duration: 9s; animation-direction: reverse; }
+@keyframes sb-wave { to { transform: rotate(360deg); } }
+.sb__ring-pct {
+  position: relative; z-index: 1;
+  font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  color: #fff; text-shadow: 0 1px 3px rgba(0, 20, 60, .8);
+}
+[data-motion="reduced"] .sb__wave { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sb__wave { animation: none; } }
 @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
 .sb__today-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.2; }
 .sb__today-text strong { font-size: 13.5px; }
@@ -302,10 +328,10 @@
   min-width: 10px; width: 10px; height: 10px; padding: 0; font-size: 0;
   border: 2px solid #0B1D45;
 }
-.app[data-nav="rail"] .sb__expand { display: flex; margin: 0 auto 10px; }
-.app[data-nav="rail"] .sb__expand[hidden] { display: none; }
 .app[data-nav="rail"] .sb__foot { align-items: center; padding: 10px 0 16px; }
 .app[data-nav="rail"] .sb__today { padding: 4px; background: transparent; box-shadow: none; }
+.app[data-nav="rail"] .sb__ring { width: 48px; height: 48px; }
+.app[data-nav="rail"] .sb__ring-pct { font-size: 12px; }
 .app[data-nav="rail"] .sb__user { padding: 0; }
 /* il vecchio suggerimento in CSS (layout.css) non segue lo scorrimento: lo sostituisce .sb-tip */
 .app[data-nav="rail"] .sb [data-tooltip]:hover::after,
@@ -349,20 +375,5 @@
 .sb__item.is-cut { opacity: 0; pointer-events: none; } /* niente "scale": rimpicciolita rientrerebbe e lampeggerebbe */
 .sb__item { transition-property: background, color, transform, box-shadow, border-color, opacity; }
 .sb__item.is-cut { transition-duration: 220ms; }
-/* segnale "scorri: ci sono altre voci": tra l'elenco e il piede, non copre mai una voce */
-.sb__foot { position: relative; }
-.sb__foot::before {
-  content: ""; position: absolute; top: -14px; left: 50%; z-index: 3; pointer-events: none;
-  width: 22px; height: 22px; margin-left: -11px;
-  border-radius: 50%;
-  background: rgba(57, 184, 244, .25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") center / 13px no-repeat;
-  box-shadow: 0 4px 14px -4px rgba(0,0,0,.8);
-  opacity: 0; transition: opacity 220ms ease;
-}
-.app:not([data-nav="rail"]) .sb__foot::before { left: calc(50% - (var(--sb-strip) + 8px) / 2); }
-.app[data-nav="drawer"] .sb__foot::before { left: 50%; }
-.sb__nav { padding-bottom: 26px; } /* spazio per la curva dell'ultima voce e per la freccina */
-.sb:has(.sb__nav.has-more-below) .sb__foot::before { opacity: 1; animation: sb-nudge 1.6s ease-in-out infinite; }
-@keyframes sb-nudge { 50% { transform: translateY(3px); } }
-[data-motion="reduced"] .sb__foot::before { animation: none !important; }
+.sb__nav { padding-bottom: 26px; } /* spazio per la curva dell'ultima voce */
 

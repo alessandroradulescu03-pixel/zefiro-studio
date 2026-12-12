@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v18';
+const VERSION = 'v20';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -29,10 +29,10 @@ const APP_FILES = [
   'js/core/api.js', 'js/core/auth.js', 'js/core/database.js', 'js/core/preferences.js', 'js/core/realtime.js', 'js/core/router.js',
   'js/core/state.js', 'js/core/storage.js', 'js/core/view-manager.js',
   'js/services/activity-service.js', 'js/services/crm-service.js', 'js/services/dashboard-service.js',
-  'js/services/priority-service.js', 'js/services/settings-service.js',
+  'js/services/priority-service.js', 'js/services/settings-service.js', 'js/services/incassi-service.js',
   'js/utils/autocaps.js', 'js/utils/dom.js', 'js/utils/format.js', 'js/utils/motion.js',
   'js/views/archive.js', 'js/views/calendar.js', 'js/views/clients.js', 'js/views/crm-ui.js', 'js/views/dashboard.js',
-  'js/views/notes.js', 'js/views/projects.js', 'js/views/prospects.js', 'js/views/quotes.js', 'js/views/reminders.js', 'js/views/requests.js',
+  'js/views/notes.js', 'js/views/projects.js', 'js/views/prospects.js', 'js/views/quotes.js', 'js/views/incassi-panel.js', 'js/views/reminders.js', 'js/views/requests.js',
   'js/views/settings.js', 'js/views/tasks.js', 'js/views/timeline.js', 'js/views/upcoming.js',
 ];
 

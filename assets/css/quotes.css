@@ -407,3 +407,114 @@
   #print-root .qdoc__table th { border-radius: 0 !important; }
   #print-root .qdoc__foot { break-inside: avoid; }
 }
+
+/* =========================================================
+   Incassi (js/views/incassi-panel.js) — in cima a Preventivi
+   ========================================================= */
+.inc { display: grid; gap: var(--sp-4); margin-bottom: var(--sp-8); }
+.quote-section-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-3);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3);
+}
+
+/* card blu */
+.inc-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 22px 26px 18px;
+  border-radius: 28px;
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(92, 203, 255, .35), transparent 60%),
+    linear-gradient(135deg, #2E7BF6 0%, #1D5BE0 45%, #1440B8 100%);
+  box-shadow: 0 30px 60px -30px rgba(29, 99, 230, .9), inset 0 1px 0 rgba(255,255,255,.25);
+  color: #fff;
+}
+.inc-hero::after { /* riflesso morbido */
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.12), transparent 40%);
+}
+.inc-hero__top { display: flex; align-items: center; gap: 10px; }
+.inc-hero__label { font-size: 14px; font-weight: var(--fw-medium); color: rgba(255,255,255,.78); }
+.inc-hero__cur { margin-left: auto; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.7); }
+.inc-year { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.inc-year strong { font-size: 13px; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.inc-year__btn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; transition: background 200ms ease; }
+.inc-year__btn:first-child .icon { transform: rotate(180deg); }
+.inc-year__btn:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+.inc-year__btn:disabled { opacity: .3; cursor: default; }
+.inc-hero__amount {
+  margin: 10px 0 4px;
+  font-family: var(--font-display); font-size: clamp(34px, 5vw, 52px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 24px rgba(0, 20, 80, .35);
+}
+.inc-chart { display: block; width: 100%; height: 130px; overflow: visible; }
+.inc-chart--loading { border-radius: 12px; background: rgba(255,255,255,.06); }
+.inc-chart__line { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: inc-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) .15s forwards; }
+@keyframes inc-draw { to { stroke-dashoffset: 0; } }
+.inc-chart__area { opacity: 0; animation: inc-fade .8s ease .8s forwards; }
+@keyframes inc-fade { to { opacity: 1; } }
+.inc-chart__dot { fill: #fff; opacity: 0; animation: inc-fade .3s ease 1.4s forwards; }
+.inc-chart__glow { fill: rgba(255,255,255,.35); opacity: 0; animation: inc-fade .3s ease 1.4s forwards, inc-pulse 2s ease-in-out 1.7s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes inc-pulse { 50% { transform: scale(1.6); opacity: .25; } }
+.inc-chart__hit { fill: transparent; cursor: help; }
+.inc-chart__m { fill: rgba(255,255,255,.55); font-size: 11px; font-weight: 600; }
+.inc-chart__m.is-now { fill: #fff; }
+.inc-hero__bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.inc-hero__meta { font-size: 13px; color: rgba(255,255,255,.75); }
+.inc-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px;
+  background: rgba(124, 245, 196, .95); color: #053A27;
+  font-size: 13px; font-weight: 700;
+  box-shadow: 0 8px 20px -10px rgba(16, 185, 129, .9);
+}
+.inc-pill.is-down { background: rgba(255, 255, 255, .9); color: #1440B8; box-shadow: none; }
+
+/* riquadri sotto la card */
+.inc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.inc-tile {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 18px;
+  border-radius: 22px; background: var(--bg-surface); border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  text-align: left; color: inherit;
+}
+.inc-tile__ico { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 6px; border-radius: 12px; background: var(--accent-soft); color: var(--zf-sky); }
+.inc-tile__label { font-size: var(--fs-xs); color: var(--text-2); }
+.inc-tile__value { font-size: 20px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.inc-tile__sub { font-size: 11.5px; color: var(--text-3); }
+.inc-tile--add {
+  align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  background: linear-gradient(180deg, rgba(57,184,244,.12), rgba(29,99,230,.08));
+  border: 1px dashed rgba(57, 184, 244, .45);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease, border-color 200ms ease;
+}
+.inc-tile--add:hover { transform: translateY(-3px); background: linear-gradient(180deg, rgba(57,184,244,.2), rgba(29,99,230,.14)); border-color: var(--zf-sky); }
+.inc-tile__plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px; background: linear-gradient(160deg, var(--zf-sky), var(--zf-blue)); color: #fff; box-shadow: 0 10px 22px -10px rgba(29, 99, 230, .9); transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.inc-tile--add:hover .inc-tile__plus { transform: rotate(90deg); }
+.inc-tile--add strong { font-size: 14px; }
+
+/* elenco incassi */
+.inc-list .card__head { padding-bottom: var(--sp-2); }
+.inc-rows { display: flex; flex-direction: column; }
+.inc-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.inc-row:last-child { border-bottom: 0; }
+.inc-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 6px; text-align: left; color: inherit; border-radius: 14px; transition: background 200ms ease; }
+.inc-row__main:hover { background: var(--bg-hover); }
+.inc-row__avatar { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 15px; color: #fff; font-weight: 800; font-size: 17px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 18px -10px rgba(0,0,0,.6); }
+.inc-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.inc-row__text strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inc-row__text small { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inc-row__amount { font-size: 16px; font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inc-empty, .inc-setup { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); color: var(--text-2); font-size: var(--fs-sm); }
+.inc-empty .icon, .inc-setup .icon { color: var(--zf-sky); flex-shrink: 0; margin-top: 2px; }
+.inc-setup { margin-bottom: var(--sp-6); }
+
+@media (max-width: 900px) { .inc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .inc-hero { padding: 18px 18px 14px; border-radius: 24px; }
+  .inc-chart { height: 100px; }
+  .inc-row__avatar { width: 40px; height: 40px; border-radius: 13px; }
+}
+[data-motion="reduced"] .inc-chart__line, [data-motion="reduced"] .inc-chart__area, [data-motion="reduced"] .inc-chart__dot, [data-motion="reduced"] .inc-chart__glow { animation: none; opacity: 1; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .inc-chart__line, .inc-chart__area, .inc-chart__dot, .inc-chart__glow { animation: none; opacity: 1; stroke-dashoffset: 0; } }

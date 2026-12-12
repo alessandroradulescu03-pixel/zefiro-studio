@@ -14,10 +14,13 @@
 const WINDOW_MS = 2000;           // dopo l'apertura di una sezione, per quanto si anima ciò che compare (i dati arrivano dal server)
 const STAGGER_MS = 45;            // ritardo tra un elemento e il successivo
 const MAX_STAGGER = 12;           // oltre questo numero entrano tutti insieme
-const COUNT_MS = 900;             // durata del conteggio dei numeri
+const COUNT_MS = 1100;             // durata del conteggio dei numeri
 
 /** Blocchi che entrano a cascata. */
-const BLOCKS = '.hero, .stat, .card, .crm-row, .list-row, .focus__item, .cal-day, .tl-item, .attach__item, .empty';
+const BLOCKS = '.hero, .dash-money, .stat, .card, .crm-row, .list-row, .focus__item, .cal-day, .tl-item, .attach__item, .empty, .note, .arch-stat, .inc-tile';
+
+/** Numeri che contano da zero quando la sezione si apre. */
+const COUNTERS = '.stat__value, .arch-stat__n, .kv__value, .quote-list__total, [data-count]';
 
 let openedAt = 0;
 let observer = null;
@@ -29,27 +32,37 @@ const inWindow = () => performance.now() - openedAt < WINDOW_MS;
 
 /* ---------- numeri che contano ---------- */
 
+/** Riconosce numeri "puliti" e importi in euro (12 · 1.250 · 3,5 · 9.344,00 € · € 980). */
+const NUM_RE = /^(€\s?)?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?(\s?€)?$/;
+
 function countUp(el) {
   if (el.dataset.counted) return;
   const text = el.textContent.trim();
-  // solo numeri "puliti" (es. 12, 1.250, 3,5): niente date, valute strane o testo
-  if (!/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(text)) return;
-  const decimals = (text.split(',')[1] || '').length;
-  const target = Number(text.replace(/\./g, '').replace(',', '.'));
+  // niente date, percentuali o testo: solo numeri e importi in formato italiano
+  const m = text.replace(/\u00a0/g, ' ').match(NUM_RE);
+  if (!m) return;
+  const [, pre = '', intPart, , dec = '', post = ''] = m;
+  const decimals = dec ? dec.length - 1 : 0;
+  const target = Number(intPart.replace(/\./g, '') + (dec ? `.${dec.slice(1)}` : ''));
   if (!Number.isFinite(target) || target === 0) return;
   el.dataset.counted = '1';
   // stesso aspetto del numero finale: stessi decimali, separatore delle migliaia solo se c'era
-  const fmt = new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: text.includes('.') });
+  const fmt = new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: intPart.includes('.') ? 'always' : false });
+  const nbsp = text.includes('\u00a0') ? '\u00a0' : ' ';
+  const wrap = (n) => `${pre ? pre.trim() + nbsp : ''}${fmt.format(n)}${post ? nbsp + post.trim() : ''}`;
   const start = performance.now();
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  // larghezza fissa durante il conteggio: niente "saltelli" del testo accanto
+  el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+  if (getComputedStyle(el).display === 'inline') el.style.display = 'inline-block';
   const tick = (now) => {
     if (!el.isConnected) return;
     const t = Math.min(1, (now - start) / COUNT_MS);
-    el.textContent = fmt.format(target * ease(t));
+    el.textContent = wrap(target * ease(t));
     if (t < 1) requestAnimationFrame(tick);
-    else el.textContent = text; // valore originale, esattamente com'era
+    else { el.textContent = text; el.style.minWidth = ''; } // valore originale, esattamente com'era
   };
-  el.textContent = fmt.format(0);
+  el.textContent = wrap(0);
   requestAnimationFrame(tick);
 }
 
@@ -78,7 +91,7 @@ function animateTree(root) {
   blocks.push(...root.querySelectorAll(BLOCKS));
   blocks.forEach((el) => {
     // dentro un blocco che sta già entrando non serve animare di nuovo (es. righe dentro una card)
-    if (el.parentElement?.closest('.mo-in') && !el.matches('.crm-row, .list-row, .focus__item, .cal-day, .tl-item')) return;
+    if (el.parentElement?.closest('.mo-in') && !el.matches('.crm-row, .list-row, .focus__item, .cal-day, .tl-item, .note')) return;
     el.style.setProperty('--mo-delay', `${Math.min(order++, MAX_STAGGER) * STAGGER_MS}ms`);
     el.classList.add('mo-in');
     const done = (e) => {
@@ -89,8 +102,8 @@ function animateTree(root) {
     };
     el.addEventListener('animationend', done);
   });
-  root.querySelectorAll?.('.stat__value').forEach(countUp);
-  if (root.matches?.('.stat__value')) countUp(root);
+  root.querySelectorAll?.(COUNTERS).forEach(countUp);
+  if (root.matches?.(COUNTERS)) countUp(root);
   root.querySelectorAll?.('.progress__bar').forEach(fillBar);
 }
 
@@ -115,6 +128,59 @@ export function setupMotion(container) {
     list.forEach((m) => m.addedNodes.forEach(animateTree));
   });
   observer.observe(container, { childList: true, subtree: true });
+  setupPointerLight(container);
+}
+
+/* ---------- luce che segue il puntatore + leggera prospettiva ----------
+ * Imposta --mx/--my (posizione del riflesso) e --rx/--ry (inclinazione) sulla card
+ * sotto il mouse. Solo con mouse vero: sui touch non serve. */
+const LIGHT = '.card, .stat, .arch-stat, .inc-tile, .note, .contact-card, .dash-money';
+const TILT = 'a.stat, button.stat';
+const TILT_MAX = 3; // gradi
+
+function setupPointerLight(container) {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  let raf = 0; let last = null; let current = null;
+  const apply = () => {
+    raf = 0;
+    if (!last) return;
+    const el = last.target.closest?.(LIGHT);
+    if (current && current !== el) { current.style.removeProperty('--rx'); current.style.removeProperty('--ry'); }
+    current = el;
+    if (!el || reducedMotion()) return;
+    const r = el.getBoundingClientRect();
+    const x = last.clientX - r.left; const y = last.clientY - r.top;
+    el.style.setProperty('--mx', `${x.toFixed(0)}px`);
+    el.style.setProperty('--my', `${y.toFixed(0)}px`);
+    if (el.matches(TILT)) {
+      el.style.setProperty('--ry', `${(((x / r.width) - 0.5) * 2 * TILT_MAX).toFixed(2)}deg`);
+      el.style.setProperty('--rx', `${(((0.5 - y / r.height)) * 2 * TILT_MAX).toFixed(2)}deg`);
+    }
+  };
+  container.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    last = e;
+    if (!raf) raf = requestAnimationFrame(apply);
+  }, { passive: true });
+  container.addEventListener('pointerleave', () => {
+    if (current) { current.style.removeProperty('--rx'); current.style.removeProperty('--ry'); }
+    current = null; last = null;
+  });
+}
+
+/**
+ * Chiusura elegante di una finestra (modali, pannelli): l'elemento esce subito dal
+ * suo contenitore (la logica lo considera già chiuso) e sparisce con un'animazione.
+ */
+export function dismissOverlay(el) {
+  if (!el?.isConnected) return;
+  if (reducedMotion() || !el.classList.contains('modal-backdrop')) { el.remove(); return; }
+  // fuori da #modal-root: chi controlla le finestre aperte non la vede più
+  document.body.appendChild(el);
+  el.inert = true;
+  el.setAttribute('aria-hidden', 'true');
+  el.classList.add('is-leaving');
+  setTimeout(() => el.remove(), 280);
 }
 
 /**

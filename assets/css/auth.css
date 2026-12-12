@@ -166,3 +166,203 @@ html.is-locked .app { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .auth-bg *, .auth-hero__mark img, .auth-card, .auth-hero { animation: none !important; }
 }
+
+/* ==========================================================
+   Login — rifinitura cinematografica (stessa composizione)
+   ========================================================== */
+.auth-gate { min-height: 100vh; min-height: 100dvh; background: #030A1D; animation: auth-bg-in 900ms ease both; }
+@keyframes auth-bg-in { from { background-color: #020611; } }
+.auth-bg { animation: auth-fade 1400ms ease both; }
+@keyframes auth-fade { from { opacity: 0; } }
+
+/* video Higgsfield (se presente): fuso con lo sfondo, mai protagonista */
+.auth-bg__video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 1800ms ease;
+  mix-blend-mode: screen; filter: saturate(1.1) brightness(.9);
+}
+.auth-gate.has-video .auth-bg__video { opacity: .55; }
+.auth-gate.has-video .auth-bg__blob { opacity: .35; }
+
+/* luci: più profonde e lente */
+.auth-bg__blob--1 { background: radial-gradient(circle at 40% 40%, #2A74F0, #1447C4 60%, transparent 72%); filter: blur(70px); }
+.auth-bg__blob--3 { opacity: .26; }
+
+/* venti: linee base + raffiche di luce che le percorrono */
+.auth-bg__gusts { position: absolute; top: 0; left: -5%; width: 210%; height: 100%; animation: auth-wind 40s linear infinite; }
+.auth-bg__gusts path { fill: none; stroke: url(#authGust); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 70 930; animation: auth-gust 11s cubic-bezier(.45, 0, .25, 1) infinite; filter: drop-shadow(0 0 6px rgba(57, 184, 244, .9)); opacity: .85; }
+.auth-bg__gusts path:nth-child(3) { animation-delay: -3s; animation-duration: 13s; }
+.auth-bg__gusts path:nth-child(4) { animation-delay: -6.5s; animation-duration: 15s; opacity: .6; }
+.auth-bg__gusts path:nth-child(5) { animation-delay: -9s; animation-duration: 17s; opacity: .45; }
+@keyframes auth-gust { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+
+/* polvere luminosa, pochissima */
+.auth-bg__dust { position: absolute; inset: 0; }
+.auth-bg__dust i {
+  position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+  width: 3px; height: 3px; border-radius: 50%;
+  background: #BDEBFF; box-shadow: 0 0 8px 1px rgba(57, 184, 244, .9);
+  opacity: 0; animation: auth-dust var(--t, 14s) linear var(--d, 0s) infinite;
+}
+.auth-bg__dust i:nth-child(1) { --x: 8; --y: 72; --t: 16s; --d: -2s; }
+.auth-bg__dust i:nth-child(2) { --x: 18; --y: 30; --t: 19s; --d: -9s; }
+.auth-bg__dust i:nth-child(3) { --x: 27; --y: 84; --t: 13s; --d: -5s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(4) { --x: 35; --y: 52; --t: 21s; --d: -12s; }
+.auth-bg__dust i:nth-child(5) { --x: 44; --y: 18; --t: 17s; --d: -1s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(6) { --x: 52; --y: 66; --t: 15s; --d: -7s; }
+.auth-bg__dust i:nth-child(7) { --x: 60; --y: 40; --t: 20s; --d: -14s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(8) { --x: 68; --y: 88; --t: 18s; --d: -4s; }
+.auth-bg__dust i:nth-child(9) { --x: 75; --y: 12; --t: 22s; --d: -10s; }
+.auth-bg__dust i:nth-child(10) { --x: 82; --y: 58; --t: 14s; --d: -6s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(11) { --x: 90; --y: 34; --t: 19s; --d: -16s; }
+.auth-bg__dust i:nth-child(12) { --x: 95; --y: 78; --t: 16s; --d: -3s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(13) { --x: 13; --y: 8; --t: 23s; --d: -11s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(14) { --x: 39; --y: 94; --t: 17s; --d: -8s; }
+.auth-bg__dust i:nth-child(15) { --x: 63; --y: 4; --t: 20s; --d: -13s; width: 2px; height: 2px; }
+.auth-bg__dust i:nth-child(16) { --x: 86; --y: 96; --t: 15s; --d: -15s; }
+@keyframes auth-dust {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: .7; }
+  85% { opacity: .5; }
+  100% { opacity: 0; transform: translate(140px, -60px); }
+}
+.auth-bg__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(1, 4, 14, .75)); }
+
+/* ---------- marchio: emerge dalla luce ---------- */
+.auth-hero { animation: none; }
+.auth-hero > * { animation: auth-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-hero__mark { animation: auth-emerge 1300ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both; }
+.auth-hero__date { animation-delay: 520ms; }
+.auth-hero__title { animation-delay: 620ms; }
+.auth-hero__text { animation-delay: 740ms; }
+.auth-hero__chips { animation-delay: 860ms; }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } }
+@keyframes auth-emerge { from { opacity: 0; transform: scale(.7) rotate(-8deg); filter: blur(14px) brightness(2); } }
+.auth-hero__aura {
+  position: absolute; inset: -46px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(57, 184, 244, .38), rgba(29, 99, 230, .12) 60%, transparent);
+  animation: auth-aura 6s ease-in-out infinite alternate;
+}
+@keyframes auth-aura { from { opacity: .55; transform: scale(.92); } to { opacity: 1; transform: scale(1.06); } }
+.auth-hero__halo { overflow: hidden; }
+.auth-hero__sweep { /* luce che attraversa il vetro del logo */
+  position: absolute; inset: -40%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .38) 50%, transparent 60%);
+  transform: translateX(-70%); animation: auth-sweep 6.5s ease-in-out 1.6s infinite;
+}
+@keyframes auth-sweep { 0% { transform: translateX(-70%); } 24%, 100% { transform: translateX(70%); } }
+.auth-hero__mark img { filter: brightness(1.55) drop-shadow(0 10px 30px rgba(57, 184, 244, .6)) drop-shadow(0 0 18px rgba(127, 211, 255, .45)); }
+.auth-hero__title { letter-spacing: -.035em; }
+.auth-hero__chips li { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+
+/* ---------- card in vetro ---------- */
+.auth-card {
+  border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 30%),
+    linear-gradient(180deg, rgba(18, 38, 88, .70), rgba(7, 17, 46, .84));
+  border-color: rgba(150, 210, 255, .16);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 50px 100px -40px rgba(0, 0, 0, .9),
+    0 40px 90px -50px rgba(29, 99, 230, .8),
+    0 0 0 1px rgba(0,0,0,.25);
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+.auth-gate.is-intro .auth-card { animation: auth-card-in 1000ms cubic-bezier(0.16, 1, 0.3, 1) 380ms both; }
+@keyframes auth-card-in { from { opacity: 0; transform: translateY(26px) scale(.97); filter: blur(8px); } }
+/* bordo di luce che gira lentamente attorno alla card */
+@property --auth-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.auth-card__edge {
+  position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--auth-a), transparent 0 70%, rgba(127, 211, 255, .75) 82%, rgba(29, 99, 230, .5) 90%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: auth-edge 9s linear infinite; opacity: .8;
+}
+@keyframes auth-edge { to { --auth-a: 360deg; } }
+.auth-gate.is-intro .auth-card > :not(.auth-card__edge) { animation: auth-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-gate.is-intro .auth-card > :nth-child(2) { animation-delay: 560ms; }
+.auth-gate.is-intro .auth-card > :nth-child(3) { animation-delay: 620ms; }
+.auth-gate.is-intro .auth-card > :nth-child(4) { animation-delay: 680ms; }
+.auth-gate.is-intro .auth-card > :nth-child(5) { animation-delay: 740ms; }
+.auth-gate.is-intro .auth-card > :nth-child(6) { animation-delay: 800ms; }
+.auth-gate.is-intro .auth-card > :nth-child(7) { animation-delay: 860ms; }
+.auth-gate.is-intro .auth-card > :nth-child(8) { animation-delay: 920ms; }
+.auth-card__logo { filter: drop-shadow(0 4px 14px rgba(57, 184, 244, .35)); }
+.auth-card__title { font-size: 30px; letter-spacing: -.03em; }
+
+/* campi: incassati, con luce al focus */
+.auth-field__box { border-radius: 16px; background: rgba(2, 8, 26, .55); box-shadow: inset 0 1px 2px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.04); }
+.auth-field__box::after { /* filo di luce sotto il campo attivo */
+  content: ""; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 1px; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #7FD3FF, transparent);
+  transform: scaleX(0); opacity: 0; transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
+}
+.auth-field__box:focus-within::after { transform: scaleX(1); opacity: 1; }
+.auth-card.is-error .auth-field__box { border-color: rgba(240, 106, 106, .7); box-shadow: 0 0 0 4px rgba(240, 106, 106, .14), inset 0 1px 2px rgba(0,0,0,.45); }
+.auth-card.is-error .auth-field__ico { color: #FF9A9A; }
+.auth-card__error { display: flex; gap: 8px; align-items: center; border-radius: 14px; animation: auth-rise 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-card__error[hidden] { display: none; }
+
+/* pulsante: gradiente ZEFIRO con bagliore */
+.auth-btn { isolation: isolate; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -12px 20px -14px rgba(0, 20, 80, .6), 0 20px 40px -18px rgba(29, 99, 230, 1), 0 0 0 1px rgba(140, 205, 255, .2); }
+.auth-btn::before { z-index: 0; }
+.auth-btn > * { position: relative; z-index: 1; }
+.auth-btn:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 26px 46px -18px rgba(29, 99, 230, 1), 0 0 0 4px rgba(57, 184, 244, .14); }
+.auth-btn:focus-visible { outline: 2px solid #7FD3FF; outline-offset: 3px; }
+.auth-btn.is-loading { background-size: 200% 100%; animation: auth-loading 1.4s linear infinite; background-image: linear-gradient(110deg, #1D63E6 0%, #39B8F4 25%, #1D63E6 50%, #39B8F4 75%, #1D63E6 100%); }
+@keyframes auth-loading { to { background-position: -200% 0; } }
+.auth-btn.is-done { background: linear-gradient(135deg, #3CCB8E, #2AA7D8); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 6px rgba(60, 203, 142, .16), 0 20px 40px -16px rgba(60, 203, 142, .8); }
+
+/* accesso riuscito: un'onda di luce e il gestionale si apre */
+.auth-gate.is-success .auth-card { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(127, 211, 255, .45), 0 0 90px -10px rgba(57, 184, 244, .55), 0 50px 100px -40px rgba(0,0,0,.9); transition: box-shadow 400ms ease; }
+.auth-gate.is-success .auth-bg__gusts path { animation-duration: 3s; }
+.auth-gate.is-leaving { animation: auth-leave 700ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.auth-gate.is-leaving .auth-card { transform: scale(1.03); transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1); }
+
+/* ---------- tablet e iPhone: stessa identità, composizione verticale ---------- */
+@media (max-width: 900px) {
+  .auth-gate {
+    place-items: start center;
+    padding: calc(env(safe-area-inset-top, 0px) + 28px) max(18px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(18px, env(safe-area-inset-left, 0px));
+  }
+  .auth-shell { gap: 22px; width: min(440px, 100%); align-content: start; }
+  .auth-hero { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; padding: 4px 4px 0; }
+  .auth-hero__mark { grid-row: span 2; width: 68px; height: 68px; margin: 0; }
+  .auth-hero__mark img { width: 52px; }
+  .auth-hero__halo { border-radius: 22px; }
+  .auth-hero__aura { inset: -26px; }
+  .auth-hero__date { margin: 0 0 4px; font-size: 11.5px; align-self: end; }
+  .auth-hero__title { margin: 0; font-size: 30px; align-self: start; }
+  .auth-hero__text { grid-column: 1 / -1; margin: 14px 0 0; font-size: 14.5px; line-height: 1.5; }
+  .auth-hero__text br { display: none; }
+  .auth-hero__chips { display: none; }
+  .auth-card { gap: 16px; }
+  .auth-card__logo { display: none; } /* il marchio è già sopra: niente doppioni */
+}
+@media (max-width: 900px) and (min-height: 700px) {
+  .auth-gate { place-items: center; }
+}
+@media (max-width: 900px) and (max-height: 759px) { .auth-hero__text { display: none; } }
+@media (max-width: 480px) {
+  .auth-card { padding: 26px 20px 20px; border-radius: 26px; }
+  .auth-card__title { font-size: 26px; }
+  .auth-field input { font-size: 16px; } /* niente zoom automatico di iOS */
+  .auth-field__box { height: 54px; }
+  .auth-btn { height: 56px; }
+}
+@media (max-height: 640px) and (max-width: 900px) {
+  .auth-gate { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+  .auth-shell { gap: 14px; }
+  .auth-hero__mark { width: 52px; height: 52px; }
+  .auth-hero__mark img { width: 40px; }
+  .auth-hero__title { font-size: 24px; }
+}
+
+[data-motion="reduced"] .auth-gate *, [data-motion="reduced"] .auth-gate { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-gate, .auth-gate *, .auth-gate *::before, .auth-gate *::after { animation: none !important; }
+  .auth-bg__dust { display: none; }
+}

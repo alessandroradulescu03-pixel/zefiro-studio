@@ -6,6 +6,7 @@
  */
 
 import { html } from '../utils/dom.js';
+import { dismissOverlay } from '../utils/motion.js';
 import { icon } from './icons.js';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
@@ -55,7 +56,7 @@ export function confirmDialog({
 
     const close = (result) => {
       document.removeEventListener('keydown', onKey, true);
-      backdrop.remove();
+      dismissOverlay(backdrop); // esce con un'animazione (js/utils/motion.js)
       document.body.style.overflow = '';
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
       resolve(result);

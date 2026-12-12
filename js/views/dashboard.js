@@ -7,7 +7,7 @@ import { html, render, on } from '../utils/dom.js';
 import { focusCard } from './tasks.js';
 import { editTask, toggleTask } from '../services/crm-service.js';
 import { onChange } from '../core/database.js';
-import { onDataChange } from '../core/api.js';
+import { onDataChange, list } from '../core/api.js';
 import { appState } from '../core/state.js';
 import { hrefFor } from '../config/modules.js';
 import { ENTITY_TYPES, ACTIVITY_ACTIONS } from '../config/domain.js';
@@ -30,16 +30,21 @@ const STATS = [
 export default {
   mount(container) {
     let data = null;
+    let money; // undefined = in caricamento, null = non disponibile
     let disposed = false;
+    sparkAnimated = false; // il grafico si "disegna" solo alla prima apertura, non a ogni aggiornamento
 
     const draw = () => {
       if (disposed) return;
-      render(container, template(appState.get(), data));
+      render(container, template(appState.get(), data, money));
     };
 
     const load = async () => {
+      // incassi dell'anno: lettura a parte, se la tabella manca la card semplicemente non c'è
+      const moneyReq = getMoney().catch(() => null);
       try {
         data = await getDashboardData();
+        money = await moneyReq;
         draw();
       } catch (err) {
         console.error('[dashboard]', err);
@@ -89,11 +94,14 @@ export default {
 
 /* ---------------- Template ---------------- */
 
-function template(state, data) {
+function template(state, data, money) {
   const name = state.profile.name?.split(/\s+/)[0];
   return html`
     <div class="dash view-enter">
-      ${hero(state, name, data)}
+      <div class="dash-top" style="${money === null ? 'grid-template-columns:minmax(0,1fr)' : ''}">
+        ${hero(state, name, data)}
+        ${money === null ? '' : moneyCard(money)}
+      </div>
       ${statsGrid(data)}
       ${data ? focusCard(data.focus, { compact: true }) : ''}
       ${data ? onboarding(state, data) : ''}
@@ -108,11 +116,13 @@ function template(state, data) {
 function hero(state, name, data) {
   return html`
     <section class="hero" aria-labelledby="dash-title">
+      ${heroWinds()}
       ${brandImage(BRAND.symbolDark, { className: 'hero__symbol' })}
       <div class="hero__content">
         <p class="hero__date">${icon('calendar', 'icon--sm')}<span>${formatDateLong()}</span></p>
         <h2 class="hero__title" id="dash-title">${greeting()}${name ? html`, <span>${name}</span>` : ''}</h2>
         <p class="hero__summary">${summary(state, data)}</p>
+        ${data ? heroChips(data) : ''}
       </div>
       ${!state.profile.name ? html`
         <div class="hero__actions">
@@ -120,6 +130,113 @@ function hero(state, name, data) {
         </div>` : ''}
     </section>
   `;
+}
+
+/** Linee di vento che scorrono nella card principale (solo decorative). */
+function heroWinds() {
+  const paths = [
+    'M-20 150 C 120 90, 240 210, 400 140 S 640 70, 820 150',
+    'M-20 205 C 160 150, 300 260, 470 200 S 700 140, 820 210',
+    'M-20 95 C 140 50, 280 140, 430 90 S 660 40, 820 100',
+  ];
+  return html`
+    <div class="hero__winds" aria-hidden="true">
+      <svg viewBox="0 0 800 260" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="zfWindGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#39B8F4" stop-opacity="0"/><stop offset=".5" stop-color="#7FD3FF"/><stop offset="1" stop-color="#39B8F4" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        ${paths.map((d) => html`<path class="w-base" d="${d}"/>`)}
+        ${paths.map((d) => html`<path class="w-flow" d="${d}" pathLength="710"/>`)}
+      </svg>
+    </div>`;
+}
+
+/** Riassunto veloce con i numeri reali della dashboard. */
+function heroChips(data) {
+  const today = data.deadlines.filter((d) => d.days === 0).length;
+  const chips = [];
+  if (data.overdue) chips.push(html`<a class="hero__chip hero__chip--danger" href="${hrefFor('calendar')}"><i></i><b>${formatNumber(data.overdue)}</b> ${data.overdue === 1 ? 'scaduta' : 'scadute'}</a>`);
+  chips.push(today
+    ? html`<a class="hero__chip hero__chip--warn" href="${hrefFor('calendar')}"><i></i><b>${formatNumber(today)}</b> ${today === 1 ? 'scadenza oggi' : 'scadenze oggi'}</a>`
+    : html`<span class="hero__chip"><i></i>Nessuna scadenza oggi</span>`);
+  if (data.counts.openRequests) chips.push(html`<a class="hero__chip" href="${hrefFor('requests')}"><i></i><b>${formatNumber(data.counts.openRequests)}</b> ${data.counts.openRequests === 1 ? 'contatto da gestire' : 'contatti da gestire'}</a>`);
+  return html`<div class="hero__chips">${chips}</div>`;
+}
+
+/* ---------------- Incassi dell'anno (tabella incassi) ---------------- */
+
+const euro = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' }).format(n || 0);
+let sparkAnimated = false;
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
+async function getMoney() {
+  const year = new Date().getFullYear();
+  const rows = await list('incassi', { select: 'amount,received_on', received_on: `gte.${year}-01-01`, order: 'received_on.asc', limit: '5000' });
+  const months = Array(12).fill(0);
+  rows.forEach((r) => {
+    const d = new Date(`${r.received_on}T12:00:00`);
+    if (d.getFullYear() === year) months[d.getMonth()] += Number(r.amount) || 0;
+  });
+  const total = months.reduce((a, b) => a + b, 0);
+  return { year, months, total, count: rows.length, month: new Date().getMonth() };
+}
+
+function moneyCard(m) {
+  if (m === undefined) {
+    return html`
+      <div class="dash-money" aria-hidden="true">
+        <div class="dash-money__top"><span class="dash-money__label">${icon('activity')}<span>Incassi</span></span></div>
+        <span class="skeleton" style="display:block;width:60%;height:34px;margin-top:12px;background-color:rgba(255,255,255,.12)"></span>
+        <span class="skeleton" style="display:block;width:40%;height:12px;margin-top:10px;background-color:rgba(255,255,255,.1)"></span>
+      </div>`;
+  }
+  return html`
+    <a class="dash-money" href="${hrefFor('quotes')}" aria-label="Incassato nel ${m.year}: ${euro(m.total)}. Apri Preventivi e incassi">
+      <div class="dash-money__top">
+        <span class="dash-money__label">${icon('activity')}<span>Incassato nel ${m.year}</span></span>
+        <span class="dash-money__go">${icon('arrow-up-right', 'icon--sm')}</span>
+      </div>
+      <div class="dash-money__amount tabular" data-count>${euro(m.total)}</div>
+      ${m.count ? html`
+        <div class="dash-money__meta">
+          <span>${MONTHS[m.month].replace(/^./, (c) => c.toUpperCase())}: <b>${euro(m.months[m.month])}</b></span>
+          <span><b>${formatNumber(m.count)}</b> ${m.count === 1 ? 'incasso' : 'incassi'}</span>
+        </div>
+        ${spark(m.months, m.month)}` : html`<p class="dash-money__empty">Ancora nessun incasso registrato quest'anno.</p>`}
+    </a>`;
+}
+
+/** Piccolo grafico ad area dei mesi passati dell'anno. */
+function spark(months, last) {
+  const shown = months.slice(0, last + 1);
+  if (shown.length < 2) return '';
+  const max = Math.max(...shown, 1);
+  const X = (i) => (i / (shown.length - 1)) * 100;
+  const Y = (v) => 92 - 76 * (v / max);
+  const pts = shown.map((v, i) => [X(i), Y(v)]);
+  let d = `M${pts[0][0]},${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i]; const k = (x1 - x0) / 2;
+    d += ` C${(x0 + k).toFixed(2)},${y0.toFixed(2)} ${(x1 - k).toFixed(2)},${y1.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)}`;
+  }
+  const out = html`
+    <div class="dash-money__spark" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="zfSparkArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#BDEBFF" stop-opacity=".55"/><stop offset="1" stop-color="#BDEBFF" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g class="${sparkAnimated ? '' : 'sp-reveal'}">
+          <path class="sp-area" d="${d} L100,100 L0,100 Z"/>
+          <path class="sp-line" d="${d}"/>
+        </g>
+      </svg>
+    </div>`;
+  sparkAnimated = true;
+  return out;
 }
 
 function summary(state, data) {

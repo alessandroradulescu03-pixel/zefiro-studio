@@ -176,9 +176,31 @@ const greeting = () => {
   return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
 };
 
+/** Sfondo video del login (assets/video, generato con Higgsfield). Se manca resta lo sfondo in CSS. */
+const LOGIN_VIDEO = { enabled: false, webm: 'assets/video/login-wind.webm', mp4: 'assets/video/login-wind.mp4', poster: 'assets/video/login-wind.jpg' };
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Video di sfondo: solo se le animazioni sono attive e non si sta risparmiando dati. Muto, senza audio. */
+function mountLoginVideo(gate) {
+  if (!LOGIN_VIDEO.enabled || reducedMotion() || navigator.connection?.saveData) return;
+  const video = document.createElement('video');
+  video.className = 'auth-bg__video';
+  Object.assign(video, { muted: true, defaultMuted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto' });
+  video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
+  video.poster = LOGIN_VIDEO.poster;
+  video.innerHTML = `<source src="${LOGIN_VIDEO.webm}" type="video/webm"><source src="${LOGIN_VIDEO.mp4}" type="video/mp4">`;
+  video.addEventListener('playing', () => gate.classList.add('has-video'), { once: true });
+  video.addEventListener('error', () => video.remove(), true);
+  gate.querySelector('.auth-bg').prepend(video);
+  video.play?.().catch(() => { /* autoplay bloccato: resta il poster */ });
+  // fuori schermo o app in background: il video si ferma
+  document.addEventListener('visibilitychange', () => { if (video.isConnected) document.hidden ? video.pause() : video.play().catch(() => {}); });
+}
+
 function showGate({ setup = false, onDone } = {}) {
   const gate = document.createElement('div');
-  gate.className = 'auth-gate';
+  gate.className = 'auth-gate is-intro';
+  setTimeout(() => gate.classList.remove('is-intro'), 2200); // dopo l'entrata nessun elemento rifà l'animazione
   const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   gate.innerHTML = `
     <div class="auth-bg" aria-hidden="true">
@@ -190,22 +212,33 @@ function showGate({ setup = false, onDone } = {}) {
         <path d="M-50 380 C 240 300, 420 480, 680 380 S 1040 290, 1260 400"/>
         <path d="M-50 520 C 220 450, 460 610, 720 520 S 1080 440, 1260 540"/>
       </svg>
+      <svg class="auth-bg__gusts" viewBox="0 0 1200 800" preserveAspectRatio="none">
+        <defs><linearGradient id="authGust" x1="0" x2="1"><stop offset="0" stop-color="#39B8F4" stop-opacity="0"/><stop offset=".6" stop-color="#9BE3FF"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>
+        <path pathLength="1000" d="M-50 260 C 200 160, 380 360, 620 250 S 1000 140, 1260 260"/>
+        <path pathLength="1000" d="M-50 380 C 240 300, 420 480, 680 380 S 1040 290, 1260 400"/>
+        <path pathLength="1000" d="M-50 520 C 220 450, 460 610, 720 520 S 1080 440, 1260 540"/>
+        <path pathLength="1000" d="M-50 640 C 260 580, 520 700, 800 630 S 1100 560, 1260 650"/>
+      </svg>
+      <span class="auth-bg__dust">${'<i></i>'.repeat(16)}</span>
       <span class="auth-bg__grid"></span>
+      <span class="auth-bg__vignette"></span>
     </div>
     <div class="auth-shell">
       <section class="auth-hero" aria-hidden="true">
         <div class="auth-hero__mark">
-          <span class="auth-hero__halo"></span>
+          <span class="auth-hero__aura"></span>
+          <span class="auth-hero__halo"><span class="auth-hero__sweep"></span></span>
           <img src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="">
         </div>
         <p class="auth-hero__date">${today}</p>
         <h2 class="auth-hero__title">${greeting()}, <span>Ale</span>.</h2>
-        <p class="auth-hero__text">Clienti, progetti, preventivi e incassi:<br>tutto il tuo studio, in un soffio.</p>
+        <p class="auth-hero__text">Clienti, progetti, preventivi e incassi:<br> tutto il tuo studio, in un soffio.</p>
         <ul class="auth-hero__chips">
           <li>Sincronizzato ovunque</li><li>Dati protetti</li><li>Funziona anche offline</li>
         </ul>
       </section>
       <form class="auth-card" novalidate>
+        <span class="auth-card__edge" aria-hidden="true"></span>
         <img class="auth-card__logo" src="assets/img/brand/zefiro-logo-scuro.svg" alt="ZEFIRO Digital Studio" width="168" height="40">
         <div>
           <h1 class="auth-card__title">Studio Manager</h1>
@@ -254,9 +287,17 @@ function showGate({ setup = false, onDone } = {}) {
   });
   const fail = (msg) => {
     err.textContent = msg; err.hidden = false;
-    form.classList.remove('is-shaking'); void form.offsetWidth; form.classList.add('is-shaking');
+    form.classList.remove('is-shaking', 'is-error'); void form.offsetWidth; form.classList.add('is-shaking', 'is-error');
+    setTimeout(() => form.classList.remove('is-error'), 1600);
   };
-  form.email.focus();
+  mountLoginVideo(gate);
+  // telefono: quando si apre la tastiera il campo resta visibile
+  const small = window.matchMedia('(max-width: 900px)');
+  form.addEventListener('focusin', (e) => {
+    if (!small.matches || !e.target.matches('input')) return;
+    setTimeout(() => e.target.closest('.auth-field')?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }), 320);
+  });
+  if (!small.matches) form.email.focus();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     err.hidden = true;
@@ -265,8 +306,9 @@ function showGate({ setup = false, onDone } = {}) {
     try {
       const s = await signIn(form.email.value, form.password.value);
       btn.classList.remove('is-loading'); btn.classList.add('is-done');
+      gate.classList.add('is-success');
       btnText.textContent = 'Eccoci!'; btnIco.innerHTML = ICONS.check;
-      await new Promise((r) => setTimeout(r, 450));
+      await new Promise((r) => setTimeout(r, 650));
       gate.classList.add('is-leaving');
       document.documentElement.classList.remove('is-locked');
       onDone(s);

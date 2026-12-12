@@ -20,6 +20,7 @@
  */
 
 import { html } from '../utils/dom.js';
+import { dismissOverlay } from '../utils/motion.js';
 import { icon } from './icons.js';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [href]';
@@ -305,7 +306,7 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       document.removeEventListener('keydown', onKey, true);
       keepLocked.disconnect();
       extraCtl?.dispose?.();
-      backdrop.remove();
+      dismissOverlay(backdrop); // esce con un'animazione (js/utils/motion.js)
       document.body.style.overflow = '';
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
       resolve(result);

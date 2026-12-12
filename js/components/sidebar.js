@@ -14,7 +14,7 @@
 import { html, render, on } from '../utils/dom.js';
 import { SECTIONS, MODULES, hrefFor, getModuleById } from '../config/modules.js';
 import { appState } from '../core/state.js';
-import { count, onDataChange } from '../core/api.js';
+import { count, onDataChange, isShowingOfflineCopy } from '../core/api.js';
 import { OPEN_REQUESTS } from '../config/crm.js';
 import { updatePreferences } from '../services/settings-service.js';
 import { editTask, editReminder } from '../services/crm-service.js';
@@ -63,8 +63,15 @@ export function mountSidebar(el) {
 
       <div class="sb__foot">
         <a class="sb__today" href="${hrefFor('tasks')}" data-tooltip="Da fare oggi">
-          <span class="sb__ring" data-slot="ring" style="--p:0"><span class="sb__wave"></span><span class="sb__wave sb__wave--2"></span><img class="sb__ring-logo" src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="" aria-hidden="true"><span class="sb__ring-pct" data-slot="ring-pct">–</span></span>
-          <span class="sb__today-text"><strong>Oggi</strong><small data-slot="today-label">Caricamento…</small></span>
+          <span class="sb__orb" data-slot="ring" style="--p:0" role="progressbar" aria-label="Cose da fare di oggi completate" aria-valuemin="0" aria-valuemax="100">
+            <svg class="sb__arc" viewBox="0 0 56 56" aria-hidden="true">
+              <defs><linearGradient id="sbArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FD3FF"/><stop offset=".55" stop-color="#39B8F4"/><stop offset="1" stop-color="#1D63E6"/></linearGradient></defs>
+              <circle class="sb__arc-track" cx="28" cy="28" r="25.5"/>
+              <circle class="sb__arc-fill" cx="28" cy="28" r="25.5" pathLength="100"/>
+            </svg>
+            <span class="sb__ring"><span class="sb__wave"></span><span class="sb__wave sb__wave--2"></span><img class="sb__ring-logo" src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="" aria-hidden="true"><span class="sb__ring-gloss" aria-hidden="true"></span><span class="sb__ring-pct" data-slot="ring-pct">–</span></span>
+          </span>
+          <span class="sb__today-text"><strong>Oggi</strong><small data-slot="today-label">Caricamento…</small><span class="sb__today-bar" aria-hidden="true"><i data-slot="today-bar"></i></span></span>
           <span class="sb__today-go">Vai</span>
         </a>
         <a class="sb__user user-chip" href="${hrefFor('settings', 'profilo')}" data-tooltip="Profilo">
@@ -87,10 +94,27 @@ export function mountSidebar(el) {
     </div>
   `);
 
+  const reduced = () => document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const act = (fn) => async () => { try { await fn(); } catch (err) { toast.error(err.message); } };
   on(el, 'click', '[data-action="close-nav"]', () => appState.set({ navOpen: false }));
-  on(el, 'click', '[data-action="collapse-sidebar"]', () => updatePreferences({ sidebarCompact: true }));
-  on(el, 'click', '.sb__brand.is-expander', (e) => { e.preventDefault(); updatePreferences({ sidebarCompact: false }); });
+  // riduci / espandi: prima le etichette sfumano, poi la barra cambia larghezza (niente salti)
+  const appEl = el.closest('.app') || document.getElementById('app');
+  let morph = null;
+  on(el, 'click', '[data-action="collapse-sidebar"]', () => {
+    if (reduced()) { updatePreferences({ sidebarCompact: true }); return; }
+    appEl?.classList.add('is-sb-collapsing');
+    clearTimeout(morph);
+    morph = setTimeout(() => { appEl?.classList.remove('is-sb-collapsing'); updatePreferences({ sidebarCompact: true }); }, 150);
+  });
+  on(el, 'click', '.sb__brand.is-expander', (e) => {
+    e.preventDefault();
+    if (!reduced()) {
+      appEl?.classList.add('is-sb-expanding');
+      clearTimeout(morph);
+      morph = setTimeout(() => appEl?.classList.remove('is-sb-expanding'), 900);
+    }
+    updatePreferences({ sidebarCompact: false });
+  });
   on(el, 'click', '[data-action="quick-task"]', act(() => editTask(null, { due_date: todayKey() })));
   on(el, 'click', '[data-action="quick-reminder"]', act(() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return editReminder(null, { remind_at: d.toISOString() }); }));
 
@@ -135,7 +159,6 @@ export function mountSidebar(el) {
   const pill = nav.querySelector('.sb__pill');
   let pillRect = null;
   let pillAnim = null;
-  const reduced = () => document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const placePill = (animate) => {
     const link = nav.querySelector('.sb__item[aria-current="page"]');
     if (!link || link.offsetParent === null) { pill.classList.remove('is-on'); pillRect = null; return; }
@@ -156,10 +179,19 @@ export function mountSidebar(el) {
       const top = Math.min(pillRect.top, next.top);
       const bottom = Math.max(pillRect.top + pillRect.height, next.top + next.height);
       const stretch = { ...next, top, height: bottom - top };
-      pillAnim = pill.animate([px(pillRect), { ...px(stretch), offset: 0.45 }, px(next)],
-        { duration: 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' });
+      // arrivo elastico: la goccia si allunga, supera di un soffio la voce e si assesta
+      const down = next.top > pillRect.top ? 1 : -1;
+      const settle = { ...next, top: next.top + down * 3, height: next.height - 2 };
+      pillAnim = pill.animate([
+        px(pillRect),
+        { ...px(stretch), offset: 0.42, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+        { ...px(settle), offset: 0.78, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+        px(next),
+      ], { duration: 620 });
       link.classList.add('is-arriving');
-      pillAnim.finished.then(() => link.classList.remove('is-arriving')).catch(() => link.classList.remove('is-arriving'));
+      pill.classList.add('is-moving');
+      const done = () => { link.classList.remove('is-arriving'); pill.classList.remove('is-moving'); };
+      pillAnim.finished.then(done).catch(done);
     }
     pillRect = next;
   };
@@ -194,6 +226,23 @@ export function mountSidebar(el) {
   window.addEventListener('hashchange', hideTip);
 
   /* ---------- numeri e anello di oggi ---------- */
+  // la percentuale nell'anello conta fino al nuovo valore (solo quando cambia davvero)
+  let shownPct = null; let pctRaf = 0;
+  const setPct = (target) => {
+    const out = el.querySelector('[data-slot="ring-pct"]');
+    cancelAnimationFrame(pctRaf);
+    if (target === null) { shownPct = null; out.textContent = '–'; return; }
+    const from = shownPct ?? 0;
+    shownPct = target;
+    if (reduced() || from === target) { out.textContent = `${target}%`; return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / 1100);
+      out.textContent = `${Math.round(from + (target - from) * (1 - Math.pow(1 - t, 3)))}%`;
+      if (t < 1) pctRaf = requestAnimationFrame(step);
+    };
+    pctRaf = requestAnimationFrame(step);
+  };
   let loading = false;
   let timer = null;
   const loadCounts = async () => {
@@ -216,12 +265,18 @@ export function mountSidebar(el) {
         b.textContent = n > 99 ? '99+' : String(n);
       });
       const pct = todayAll ? Math.round((todayDone / todayAll) * 100) : 0;
-      el.querySelector('[data-slot="ring"]').style.setProperty('--p', String(pct));
-      el.querySelector('[data-slot="ring-pct"]').textContent = todayAll ? `${pct}%` : '–';
+      const orb = el.querySelector('[data-slot="ring"]');
+      orb.style.setProperty('--p', String(pct));
+      orb.setAttribute('aria-valuenow', String(pct));
+      orb.classList.toggle('is-empty', !todayAll);
+      orb.classList.toggle('is-complete', Boolean(todayAll) && todayDone === todayAll);
+      setPct(todayAll ? pct : null);
+      el.querySelector('[data-slot="today-bar"]').style.transform = `scaleX(${pct / 100})`;
+      el.querySelector('.sb__today').style.setProperty('--glow', String(pct / 100));
       el.querySelector('.sb__today').dataset.tooltip = todayAll ? `Oggi: ${todayDone}/${todayAll} fatte (${pct}%)` : 'Oggi: niente in scadenza';
-      el.querySelector('[data-slot="today-label"]').textContent = todayAll
-        ? `${todayDone}/${todayAll} fatte · ${pct}%`
-        : 'Niente in scadenza';
+      el.querySelector('[data-slot="today-label"]').textContent = !todayAll ? 'Niente in scadenza'
+        : todayDone === todayAll ? `${todayDone} di ${todayAll} · tutto fatto`
+        : `${todayDone} di ${todayAll} fatte`;
     } catch { /* offline o tabella mancante: niente numeri */ }
     loading = false;
   };
@@ -260,14 +315,30 @@ export function mountSidebar(el) {
     if (!ini) avatar.innerHTML = String(icon('user', 'icon--sm'));
     el.querySelector('[data-slot="user-name"]').textContent = name;
 
-    const dot = el.querySelector('[data-slot="db-dot"]');
-    dot.className = `dot ${state.dbStatus === 'ready' ? 'dot--success' : state.dbStatus === 'error' ? 'dot--danger' : 'dot--warning'}`;
-    el.querySelector('[data-slot="db-label"]').textContent = state.dbStatus === 'ready' ? 'Sincronizzato online'
-      : state.dbStatus === 'error' ? 'Database non disponibile' : 'Connessione…';
+    paintSync(state);
 
     if (state.dbStatus === 'ready' && lastDb !== 'ready') loadCounts();
     lastDb = state.dbStatus;
   };
+
+  /* ---------- stato di sincronizzazione ----------
+     "Sincronizzato" solo se il database ha risposto E c'è la rete E non si stanno
+     mostrando i dati salvati sul dispositivo. */
+  function paintSync(state = appState.get()) {
+    const offline = !navigator.onLine || isShowingOfflineCopy();
+    const sync = state.dbStatus === 'error' ? 'error'
+      : state.dbStatus !== 'ready' ? 'connecting'
+      : offline ? 'offline' : 'online';
+    const user = el.querySelector('.sb__user');
+    user.dataset.sync = sync;
+    el.querySelector('[data-slot="db-dot"]').className = `dot sb__sync-dot ${{ online: 'dot--success', offline: 'dot--warning', connecting: 'dot--warning', error: 'dot--danger' }[sync]}`;
+    el.querySelector('[data-slot="db-label"]').textContent = {
+      online: 'Sincronizzato online', offline: 'Offline · ultimi dati salvati', connecting: 'Connessione…', error: 'Database non disponibile',
+    }[sync];
+  }
+  window.addEventListener('online', () => paintSync());
+  window.addEventListener('offline', () => paintSync());
+  window.addEventListener('zefiro:connection', () => paintSync());
 
   update(appState.get());
   appState.subscribe(update);

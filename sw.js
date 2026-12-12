@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v25';
+const VERSION = 'v26';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -16,7 +16,8 @@ const APP_FILES = [
   'index.html',
   'manifest.webmanifest',
   'assets/css/tokens.css', 'assets/css/base.css', 'assets/css/layout.css', 'assets/css/sidebar.css', 'assets/css/components.css',
-  'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css', 'assets/css/motion.css',
+  'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css', 'assets/css/motion.css', 'assets/css/premium.css',
+  'assets/fonts/inter-var.woff2',
   'assets/img/favicon.svg', 'assets/img/favicon-32.png', 'assets/img/apple-touch-icon.png',
   'assets/img/app/icon-192.png', 'assets/img/app/icon-512.png', 'assets/img/app/icon-maskable-512.png',
   'assets/img/brand/zefiro-simbolo-scuro.svg', 'assets/img/brand/zefiro-simbolo.svg', 'assets/img/brand/zefiro-simbolo-trasparente.svg',
@@ -58,6 +59,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // Supabase e altri: niente
+  // video (richieste a pezzi "Range" di Safari): direttamente dalla rete, senza copia
+  if (url.pathname.includes('/assets/video/') || request.headers.has('range')) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

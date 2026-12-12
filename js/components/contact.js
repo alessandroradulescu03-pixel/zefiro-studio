@@ -10,6 +10,7 @@
  */
 
 import { html } from '../utils/dom.js';
+import { dismissOverlay } from '../utils/motion.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { appState } from '../core/state.js';
@@ -341,7 +342,7 @@ export function openComposer(c, { quote = null, project = null, template = '', o
 
   const close = () => {
     document.removeEventListener('keydown', onKey, true);
-    backdrop.remove();
+    dismissOverlay(backdrop); // esce con un'animazione (js/utils/motion.js)
     document.body.style.overflow = '';
     if (before instanceof HTMLElement) before.focus();
   };

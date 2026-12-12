@@ -560,3 +560,20 @@
   .sb__orb, .sb__today-bar i { transition: none; }
   .sb__sync-dot, .sb__sync-dot::after, .sb__arc-fill { animation: none !important; }
 }
+
+/* ---------- cambio sezione: pillola a "cometa" ---------- */
+/* in viaggio è una capsula staccata dalla colonna: le curve di raccordo sfumano e tornano all'arrivo */
+.app[data-nav="full"] .sb__pill { transition: opacity 200ms ease, filter 260ms ease, border-radius 220ms ease; }
+.app[data-nav="full"] .sb__pill::before, .app[data-nav="full"] .sb__pill::after { transition: opacity 220ms ease 60ms; }
+.app[data-nav="full"] .sb__pill.is-moving { border-radius: 999px; }
+.app[data-nav="full"] .sb__pill.is-moving::before, .app[data-nav="full"] .sb__pill.is-moving::after { opacity: 0; transition-delay: 0ms; transition-duration: 90ms; }
+.sb__pill.is-moving {
+  background: linear-gradient(180deg, #4A93FF, #1D63E6 45%, #1A58D6);
+  filter: brightness(1.12) drop-shadow(0 0 16px rgba(57, 184, 244, .55));
+}
+/* la voce lasciata sfuma, quella nuova si accende con un piccolo bagliore */
+.sb__item.was-current { color: rgba(225, 235, 255, .86); transition: color 300ms ease; }
+.sb__item.is-arriving .sb__ico { animation: sb-arrive2 620ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.sb__item.is-arriving .sb__label { animation: sb-arrive-label2 620ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes sb-arrive2 { 0%, 35% { transform: scale(.82) rotate(-10deg); opacity: .55; } 70% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+@keyframes sb-arrive-label2 { 0%, 35% { opacity: .45; transform: translateX(-6px); filter: blur(2px); } 100% { opacity: 1; transform: none; filter: none; } }

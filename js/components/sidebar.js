@@ -159,6 +159,7 @@ export function mountSidebar(el) {
   const pill = nav.querySelector('.sb__pill');
   let pillRect = null;
   let pillAnim = null;
+  let lastLink = null;
   const placePill = (animate) => {
     const link = nav.querySelector('.sb__item[aria-current="page"]');
     if (!link || link.offsetParent === null) { pill.classList.remove('is-on'); pillRect = null; return; }
@@ -176,24 +177,37 @@ export function mountSidebar(el) {
     Object.assign(pill.style, px(next));
     pill.classList.add('is-on');
     if (animate && pillRect && pill.animate && !reduced() && Math.abs(pillRect.top - next.top) > 2 && Math.abs(pillRect.left - next.left) < 2) {
-      const top = Math.min(pillRect.top, next.top);
-      const bottom = Math.max(pillRect.top + pillRect.height, next.top + next.height);
-      const stretch = { ...next, top, height: bottom - top };
-      // arrivo elastico: la goccia si allunga, supera di un soffio la voce e si assesta
-      const down = next.top > pillRect.top ? 1 : -1;
-      const settle = { ...next, top: next.top + down * 3, height: next.height - 2 };
+      // "cometa": la pillola parte, la testa corre avanti e la coda la segue,
+      // poi supera di un soffio la voce e si assesta. La scia è limitata: anche sui salti lunghi
+      // resta una capsula, non una macchia che copre tutto il menu.
+      const dist = next.top - pillRect.top;
+      const dir = Math.sign(dist);
+      const h = next.height;
+      const trail = Math.min(Math.abs(dist) * 0.5, h * 0.85);
+      const lerp = (t) => pillRect.top + dist * t;
+      const mid = dir > 0
+        ? { ...next, top: lerp(0.6) - trail, height: h + trail }
+        : { ...next, top: lerp(0.6), height: h + trail };
+      const settle = { ...next, top: next.top + dir * 3, height: h - 2 };
+      const duration = Math.round(Math.min(620, Math.max(380, 340 + Math.abs(dist) * 0.45)));
       pillAnim = pill.animate([
-        px(pillRect),
-        { ...px(stretch), offset: 0.42, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
-        { ...px(settle), offset: 0.78, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+        { ...px(pillRect), easing: 'cubic-bezier(0.55, 0, 0.45, 1)' },
+        { ...px(mid), offset: 0.55, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+        { ...px(settle), offset: 0.84, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
         px(next),
-      ], { duration: 620 });
+      ], { duration });
+      // la voce che lascia si spegne con dolcezza
+      const leaving = lastLink !== link ? lastLink : null;
+      nav.querySelectorAll('.sb__item.was-current').forEach((el) => el.classList.remove('was-current'));
+      leaving?.classList.add('was-current');
+      setTimeout(() => leaving?.classList.remove('was-current'), duration);
       link.classList.add('is-arriving');
       pill.classList.add('is-moving');
       const done = () => { link.classList.remove('is-arriving'); pill.classList.remove('is-moving'); };
       pillAnim.finished.then(done).catch(done);
     }
     pillRect = next;
+    lastLink = link;
   };
   if ('ResizeObserver' in window) new ResizeObserver(() => placePill(false)).observe(nav);
   document.fonts?.ready.then(() => placePill(false));

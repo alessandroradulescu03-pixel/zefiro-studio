@@ -537,13 +537,20 @@ a.dash-money:hover .dash-money__go { transform: translate(2px, -2px) rotate(8deg
 @keyframes zf-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .dash-money__empty { font-size: 13px; color: rgba(225,238,255,.8); margin-top: 6px; }
 
-/* ---------- Transizione tra sezioni (View Transitions, js/core/view-manager.js) ---------- */
+/* ---------- Transizione tra sezioni (View Transitions, js/core/view-manager.js) ----------
+   In sequenza, mai sovrapposte: la pagina vecchia si dissolve in fretta,
+   poi la nuova sale dal basso con una leggera sfocatura che si scioglie. */
 .main { view-transition-name: zf-main; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition-old(zf-main) { animation: zf-page-out 200ms cubic-bezier(.4, 0, 1, 1) both; }
-::view-transition-new(zf-main) { animation: none; }
 ::view-transition-group(zf-main) { animation-duration: 0s; }
-@keyframes zf-page-out { to { opacity: 0; transform: translateY(-8px) scale(.99); filter: blur(6px); } }
+::view-transition-old(zf-main) { animation: zf-page-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(zf-main) { animation: zf-page-in 440ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both; }
+@keyframes zf-page-out { to { opacity: 0; transform: translateY(-6px) scale(.992); } }
+@keyframes zf-page-in { from { opacity: 0; transform: translateY(14px) scale(.995); filter: blur(8px); } 60% { filter: blur(0); } }
+/* con le View Transitions l'ingresso lo fa già il browser: niente doppia sfocatura */
+@supports (view-transition-name: a) {
+  .main.mo-page { animation: none; }
+}
 
 /* ingresso della pagina: un filo più morbido */
 .main.mo-page { animation-duration: 560ms; }

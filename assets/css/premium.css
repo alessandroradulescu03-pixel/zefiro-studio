@@ -692,42 +692,75 @@ img, svg, video { max-width: 100%; }
 }
 
 /* ==========================================================
-   Effetto "completato" (js/components/complete-fx.js)
+   Effetto "completato" — il soffio di ZEFIRO (js/components/complete-fx.js)
    ========================================================== */
-/* il cerchio si riempie di verde dal centro, poi rimbalza */
-.crm-check.fx-check { animation: fx-check-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-@keyframes fx-check-pop {
-  0% { transform: scale(1); box-shadow: inset 0 0 0 0 #3CCB8E, 0 0 0 0 rgba(60, 203, 142, 0); }
-  38% { transform: scale(.84); box-shadow: inset 0 0 0 14px #3CCB8E, 0 0 0 0 rgba(60, 203, 142, .5); }
-  70% { transform: scale(1.14); box-shadow: inset 0 0 0 14px #3CCB8E, 0 0 0 8px rgba(60, 203, 142, 0); }
-  100% { transform: scale(1); box-shadow: 0 6px 16px -6px rgba(60, 203, 142, .8); }
+/* il cerchio si accende del gradiente ZEFIRO, rimbalza e la spunta si disegna */
+.crm-check.zf-done-check {
+  background: linear-gradient(135deg, #7FD3FF, #39B8F4 35%, #1D63E6 75%, #1447C4) !important;
+  border-color: transparent !important; color: #fff !important;
+  animation: zf-check-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-/* la spunta si disegna */
-.crm-check.fx-check svg { overflow: visible; }
-.crm-check.fx-check svg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fx-draw 380ms cubic-bezier(0.65, 0, 0.35, 1) 200ms forwards; }
-@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+@keyframes zf-check-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(57, 184, 244, .7); filter: brightness(1.6); }
+  30% { transform: scale(.78); }
+  65% { transform: scale(1.22); box-shadow: 0 0 0 10px rgba(57, 184, 244, 0), 0 0 24px rgba(57, 184, 244, .9); }
+  100% { transform: scale(1); box-shadow: 0 0 16px rgba(57, 184, 244, .7), 0 6px 14px -6px rgba(29, 99, 230, .9); filter: none; }
+}
+.crm-check.zf-done-check svg { overflow: visible; stroke-width: 2.6; }
+.crm-check.zf-done-check svg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zf-draw 360ms cubic-bezier(0.65, 0, 0.35, 1) 180ms forwards; }
+@keyframes zf-draw { to { stroke-dashoffset: 0; } }
 
-/* anello e scintille: discreti */
-.fx-ring { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1.5px solid #5BE0A8; box-shadow: 0 0 12px rgba(60, 203, 142, .6); animation: fx-ring2 700ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both; }
-@keyframes fx-ring2 { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+/* onde di luce e scintille attorno al cerchio */
+.zf-done-wave {
+  position: fixed; z-index: 1000; pointer-events: none;
+  width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  border: 1.5px solid #7FD3FF; box-shadow: 0 0 14px rgba(57, 184, 244, .8), inset 0 0 10px rgba(57, 184, 244, .5);
+  animation: zf-wave-out 760ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+.zf-done-wave--2 { border-color: rgba(29, 99, 230, .9); animation-delay: 200ms; animation-duration: 900ms; }
+@keyframes zf-wave-out { from { transform: scale(.7); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+.zf-done-spark { position: fixed; z-index: 1000; pointer-events: none; width: 4px; height: 4px; border-radius: 50%; background: #BDEBFF; box-shadow: 0 0 8px #39B8F4; }
+.zf-done-dust { position: fixed; z-index: 1000; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
 
-/* la riga: niente blocco verde, un'onda di luce la attraversa */
-.fx-done { background: none !important; position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; }
-.fx-done::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 14px;
-  background: linear-gradient(90deg, transparent, rgba(60, 203, 142, .16) 35%, rgba(57, 184, 244, .10) 60%, transparent);
-  transform: translateX(-100%); opacity: 0;
-  animation: fx-wave 760ms cubic-bezier(0.25, 0.8, 0.3, 1) 120ms both;
+/* la riga: bordo che si accende, raffiche di vento, poi «Completato» */
+.zf-done { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; }
+.crm-row.zf-done { animation: zf-row-glow 1300ms ease both; }
+@keyframes zf-row-glow {
+  0% { background: transparent; box-shadow: inset 0 0 0 1px rgba(57, 184, 244, 0); }
+  25%, 75% { background: linear-gradient(90deg, rgba(29, 99, 230, .16), rgba(57, 184, 244, .06)); box-shadow: inset 0 0 0 1px rgba(57, 184, 244, .35), 0 14px 34px -20px rgba(57, 184, 244, .7); }
+  100% { background: linear-gradient(90deg, rgba(29, 99, 230, .10), rgba(57, 184, 244, .03)); box-shadow: inset 0 0 0 1px rgba(57, 184, 244, .2); }
 }
-@keyframes fx-wave { 0% { transform: translateX(-100%); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
-.focus__item.fx-done { border-color: rgba(60, 203, 142, .45); box-shadow: 0 0 0 1px rgba(60, 203, 142, .2), 0 16px 34px -20px rgba(60, 203, 142, .6); transition: border-color 300ms ease, box-shadow 300ms ease; }
-/* titolo: si attenua e una linea sottile lo attraversa */
-.fx-done .crm-row__title, .fx-done .focus__title { color: #7F97BD; transition: color 420ms ease 160ms; }
-.fx-done .crm-row__title::after, .fx-done .focus__title::after {
-  height: 1.5px; top: 54%; border-radius: 2px;
-  background: linear-gradient(90deg, #5BE0A8, #39B8F4);
-  box-shadow: 0 0 6px rgba(60, 203, 142, .6);
-  animation: fx-strike 460ms cubic-bezier(0.65, 0, 0.35, 1) 220ms both;
+.focus__item.zf-done { border-color: rgba(57, 184, 244, .55); box-shadow: 0 0 0 1px rgba(57, 184, 244, .25), 0 20px 40px -20px rgba(57, 184, 244, .7); transition: border-color 300ms ease, box-shadow 300ms ease; }
+.zf-done__stage { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.zf-done__gust {
+  position: absolute; left: 0; top: var(--t); width: 55%; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(127, 211, 255, .2) 20%, #BDEBFF 70%, transparent);
+  box-shadow: 0 0 10px rgba(57, 184, 244, .9);
+  transform: translateX(-110%); opacity: 0;
+  animation: zf-gust 820ms cubic-bezier(0.45, 0, 0.2, 1) calc(140ms + var(--d)) both;
 }
-.fx-done .crm-row__meta, .fx-done .focus__meta { opacity: .55; transition: opacity 400ms ease 200ms; }
-.fx-done .crm-row__title, .fx-done .focus__title { width: fit-content; max-width: 100%; }
+.zf-done__gust:nth-child(2) { height: 1.5px; width: 70%; }
+.zf-done__gust:nth-child(3) { height: 1px; width: 45%; }
+@keyframes zf-gust { 0% { transform: translateX(-110%); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateX(210%); opacity: 0; } }
+.zf-done__pill {
+  position: absolute; left: 50%; top: 50%;
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 6px; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(57, 184, 244, .95), #1D63E6 60%, #1447C4);
+  border: 1px solid rgba(190, 230, 255, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 12px 30px -10px rgba(29, 99, 230, .95), 0 0 24px rgba(57, 184, 244, .45);
+  color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+  transform: translate(-50%, -50%) scale(.6); opacity: 0; filter: blur(6px);
+}
+.zf-done__pill b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.zf-done__pill svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.zf-done__pill svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.zf-done__stage.is-pill .zf-done__pill { animation: zf-pill-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.zf-done__stage.is-pill .zf-done__pill svg path { animation: zf-draw 320ms cubic-bezier(0.65, 0, 0.35, 1) 220ms forwards; }
+.zf-done__stage.is-pill .zf-done__pill::after { /* riflesso che attraversa la pillola */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%);
+  transform: translateX(-100%); animation: zf-pill-shine 700ms ease 300ms forwards;
+}
+@keyframes zf-pill-in { to { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); } }
+@keyframes zf-pill-shine { to { transform: translateX(100%); } }
+.zf-done__pill { overflow: hidden; }

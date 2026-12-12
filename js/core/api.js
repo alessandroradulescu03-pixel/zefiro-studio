@@ -26,6 +26,7 @@ export function onDataChange(fn) {
   return () => bus.removeEventListener('change', handler);
 }
 const emit = (table, type, id) => {
+  memory.clear(); // i dati cambiati: le prossime letture vanno a prenderli freschi
   if (id) recentLocal.set(`${table}:${id}`, Date.now());
   bus.dispatchEvent(new CustomEvent('change', { detail: { table, type, id } }));
 };
@@ -45,6 +46,7 @@ export function notifyRemoteChange(table, type, id) {
   recentLocal.forEach((t, k) => { if (now - t > LOCAL_ECHO_MS) recentLocal.delete(k); });
   if (id && recentLocal.has(`${table}:${id}`)) return; // è una modifica fatta da questo dispositivo
   if (table === 'activity_log' && type === 'insert') return; // la cronologia segue sempre un'altra modifica: basta quella
+  memory.clear();
   pending.set(table, { table, type, id, remote: true });
   clearTimeout(flushTimer);
   flushTimer = setTimeout(() => {
@@ -89,6 +91,34 @@ async function readCopy(url) {
     const res = await cache.match(url.toString());
     return res ? { text: await res.text(), headers: res.headers } : null;
   } catch { return null; }
+}
+
+/* ---------------- Letture veloci ----------------
+ * 1. Memoria: una lettura identica fatta da meno di FRESH_MS si riusa subito, senza rete
+ *    (cambiare sezione e tornare indietro è istantaneo). Ogni modifica svuota la memoria.
+ * 2. Copia sul dispositivo: la prima volta che apri una sezione dopo aver aperto l'app si mostra
+ *    SUBITO l'ultima copia salvata e intanto si chiedono i dati freschi; se sono diversi,
+ *    la sezione si ridisegna da sola (avviso "refresh").
+ */
+const FRESH_MS = 30_000;
+const COPY_MAX_AGE_MS = 7 * 24 * 3600_000; // copie più vecchie di una settimana: meglio aspettare la rete
+const memory = new Map(); // url → { text, range, at }
+const refreshing = new Set();
+const freshTables = new Set();
+let freshTimer = null;
+
+const tableOf = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
+const asResult = (text, range) => ({ data: text ? JSON.parse(text) : null, headers: new Headers({ 'content-range': range || '' }) });
+
+/** Dati freschi arrivati in sottofondo e diversi dalla copia: le sezioni aperte si ridisegnano. */
+function announceFresh(table) {
+  freshTables.add(table);
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => {
+    const tables = [...freshTables];
+    freshTables.clear();
+    tables.forEach((t) => bus.dispatchEvent(new CustomEvent('change', { detail: { table: t, type: 'refresh', id: null } })));
+  }, 250);
 }
 
 /* ---------------- Errori leggibili ---------------- */
@@ -139,6 +169,30 @@ async function request(method, path, { query = {}, body, prefer, retry = true } 
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (prefer) headers.Prefer = prefer;
 
+  if (method === 'GET' && retry) {
+    const key = url.toString();
+    const mem = memory.get(key);
+    if (mem && Date.now() - mem.at < FRESH_MS) return asResult(mem.text, mem.range);
+    // prima apertura: copia salvata subito, dati freschi in sottofondo
+    if (!mem && !refreshing.has(key) && navigator.onLine) {
+      const copy = await readCopy(url);
+      const savedAt = Date.parse(copy?.headers.get('x-saved-at') || '');
+      if (copy && Date.now() - savedAt < COPY_MAX_AGE_MS) {
+        const range = copy.headers.get('content-range') || '';
+        memory.set(key, { text: copy.text, range, at: 0 }); // "vecchia": la prossima lettura non la riusa come fresca
+        refreshing.add(key);
+        request(method, path, { query, prefer, retry: false })
+          .then(() => {
+            const now = memory.get(key);
+            if (now && now.text !== copy.text) announceFresh(tableOf(key));
+          })
+          .catch(() => { /* offline o errore: resta la copia */ })
+          .finally(() => refreshing.delete(key));
+        return asResult(copy.text, range);
+      }
+    }
+  }
+
   let res;
   try {
     res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -169,7 +223,10 @@ async function request(method, path, { query = {}, body, prefer, retry = true } 
     throw new ApiError(translate(res.status, data), { status: res.status, code: data?.code, details: data });
   }
   setOffline(false);
-  if (method === 'GET') saveCopy(url, text, res.headers);
+  if (method === 'GET') {
+    memory.set(url.toString(), { text, range: res.headers.get('content-range') || '', at: Date.now() });
+    saveCopy(url, text, res.headers);
+  }
   return { data, headers: res.headers };
 }
 

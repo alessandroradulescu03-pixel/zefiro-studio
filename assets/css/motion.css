@@ -5,22 +5,22 @@
 
 /* Cambio pagina: la sezione nuova entra da una leggera sfocatura.
    Niente "transform" qui: su .main bloccherebbe gli elementi fissi. */
-.main.mo-page { animation: mo-page-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.main.mo-page { animation: mo-page-in 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 @keyframes mo-page-in {
   from { opacity: 0; filter: blur(10px) saturate(1.2); }
   60% { filter: blur(0) saturate(1); }
 }
 
 /* Card, riquadri e righe: entrano a cascata, dal basso con un leggero zoom */
-.mo-in { animation: mo-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--mo-delay, 0ms) backwards; }
+.mo-in { animation: mo-rise 460ms cubic-bezier(0.16, 1, 0.3, 1) var(--mo-delay, 0ms) backwards; }
 @keyframes mo-rise {
   from { opacity: 0; transform: translateY(14px) scale(0.975); filter: blur(4px); }
 }
 /* le righe degli elenchi scorrono di lato, più leggere */
-.crm-row.mo-in, .list-row.mo-in, .tl-item.mo-in, .attach__item.mo-in { animation-name: mo-slide; animation-duration: 420ms; }
+.crm-row.mo-in, .list-row.mo-in, .tl-item.mo-in, .attach__item.mo-in { animation-name: mo-slide; animation-duration: 320ms; }
 @keyframes mo-slide { from { opacity: 0; transform: translateX(-10px); } }
 /* i giorni del calendario compaiono come piastrelle */
-.cal-day.mo-in { animation-name: mo-tile; animation-duration: 380ms; }
+.cal-day.mo-in { animation-name: mo-tile; animation-duration: 300ms; }
 @keyframes mo-tile { from { opacity: 0; transform: scale(0.92); } }
 
 /* Card che si alzano al passaggio del mouse */

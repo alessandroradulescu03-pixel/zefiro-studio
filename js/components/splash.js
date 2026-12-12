@@ -1,7 +1,11 @@
 /**
  * Splash di avvio (markup e stile inline in index.html).
- * hideSplash() lo fa sparire con una dissolvenza: si può chiamare più volte.
+ * hideSplash() lo toglie svelando il gestionale con un cerchio che si allarga
+ * dall'angolo (assets/css/motion.css); con "animazioni ridotte" sparisce in dissolvenza.
+ * Si può chiamare più volte.
  */
+
+import { revealFromSplash } from '../utils/motion.js';
 
 let hidden = false;
 
@@ -10,10 +14,10 @@ export function hideSplash() {
   const el = document.getElementById('splash');
   if (!el) return;
   hidden = true;
-  // un frame di respiro: il contenuto sotto viene disegnato prima della dissolvenza
+  // un frame di respiro: il contenuto sotto viene disegnato prima dell'uscita
   requestAnimationFrame(() => {
-    el.classList.add('is-done');
-    setTimeout(() => el.remove(), 480);
+    const ms = revealFromSplash(el);
+    setTimeout(() => el.remove(), ms);
   });
 }
 

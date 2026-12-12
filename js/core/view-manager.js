@@ -13,6 +13,7 @@ import { appState } from './state.js';
 import { icon } from '../components/icons.js';
 import { emptyState } from '../components/empty-state.js';
 import { hrefFor } from '../config/modules.js';
+import { pageOpened } from '../utils/motion.js';
 
 let cleanup = null;
 let navigationId = 0;
@@ -34,6 +35,7 @@ export async function showView(container, { module, segments }) {
     container.innerHTML = '';
     const result = view.mount(container, { module, segments });
     cleanup = typeof result === 'function' ? result : null;
+    pageOpened(container); // sfocatura d'ingresso, card a cascata, numeri che contano
 
     if (!sameModule) {
       window.scrollTo({ top: 0 });

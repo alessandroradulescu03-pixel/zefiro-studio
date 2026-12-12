@@ -19,6 +19,7 @@ import { mountTopbar } from './components/topbar.js';
 import { toast } from './components/toast.js';
 import { requireLogin } from './core/auth.js';
 import { startRealtime } from './core/realtime.js';
+import { setupMotion } from './utils/motion.js';
 import { mountMotto } from './components/motto.js';
 import { mountOfflineBar } from './components/offline-bar.js';
 import { setupAutoCaps } from './utils/autocaps.js';
@@ -258,6 +259,8 @@ async function boot() {
 
   // modifiche fatte da un altro dispositivo → le viste si aggiornano subito
   startRealtime();
+  // animazioni d'ingresso delle sezioni (card a cascata, numeri che contano…)
+  setupMotion(els.main);
 
   els.app.dataset.state = 'ready';
   // lo splash sparisce appena la prima schermata è disegnata

@@ -1,0 +1,52 @@
+/* =========================================================
+   Animazioni (js/utils/motion.js)
+   Si spengono con "animazioni ridotte" (Impostazioni o sistema).
+   ========================================================= */
+
+/* Cambio pagina: la sezione nuova entra da una leggera sfocatura.
+   Niente "transform" qui: su .main bloccherebbe gli elementi fissi. */
+.main.mo-page { animation: mo-page-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes mo-page-in {
+  from { opacity: 0; filter: blur(10px) saturate(1.2); }
+  60% { filter: blur(0) saturate(1); }
+}
+
+/* Card, riquadri e righe: entrano a cascata, dal basso con un leggero zoom */
+.mo-in { animation: mo-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--mo-delay, 0ms) backwards; }
+@keyframes mo-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.975); filter: blur(4px); }
+}
+/* le righe degli elenchi scorrono di lato, più leggere */
+.crm-row.mo-in, .list-row.mo-in, .tl-item.mo-in, .attach__item.mo-in { animation-name: mo-slide; animation-duration: 420ms; }
+@keyframes mo-slide { from { opacity: 0; transform: translateX(-10px); } }
+/* i giorni del calendario compaiono come piastrelle */
+.cal-day.mo-in { animation-name: mo-tile; animation-duration: 380ms; }
+@keyframes mo-tile { from { opacity: 0; transform: scale(0.92); } }
+
+/* Card che si alzano al passaggio del mouse */
+@media (hover: hover) and (pointer: fine) {
+  .stat, a.card, .focus__item {
+    transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background 200ms ease;
+  }
+  a.stat:hover, a.card:hover, .focus__item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 40px -18px rgba(23, 101, 232, 0.55);
+  }
+}
+
+/* Splash: il gestionale si svela con un cerchio che si allarga dall'angolo in basso a sinistra */
+@property --mo-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.splash.is-revealing {
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 0% 100%, transparent var(--mo-r), #000 calc(var(--mo-r) + 1px));
+  mask-image: radial-gradient(circle at 0% 100%, transparent var(--mo-r), #000 calc(var(--mo-r) + 1px));
+  animation: mo-reveal 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.splash.is-revealing .splash__inner { transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), filter 700ms ease; transform: scale(0.92); filter: blur(3px); }
+@keyframes mo-reveal { to { --mo-r: 160vmax; } }
+
+/* Animazioni ridotte: niente movimento */
+[data-motion="reduced"] .mo-in, [data-motion="reduced"] .main.mo-page { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .mo-in, .main.mo-page, .splash.is-revealing { animation: none !important; }
+}

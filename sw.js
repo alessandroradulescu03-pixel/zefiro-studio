@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -16,7 +16,7 @@ const APP_FILES = [
   'index.html',
   'manifest.webmanifest',
   'assets/css/tokens.css', 'assets/css/base.css', 'assets/css/layout.css', 'assets/css/components.css',
-  'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css',
+  'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css', 'assets/css/motion.css',
   'assets/img/favicon.svg', 'assets/img/favicon-32.png', 'assets/img/apple-touch-icon.png',
   'assets/img/app/icon-192.png', 'assets/img/app/icon-512.png', 'assets/img/app/icon-maskable-512.png',
   'assets/img/brand/zefiro-simbolo-scuro.svg', 'assets/img/brand/zefiro-simbolo.svg',
@@ -30,7 +30,7 @@ const APP_FILES = [
   'js/core/state.js', 'js/core/storage.js', 'js/core/view-manager.js',
   'js/services/activity-service.js', 'js/services/crm-service.js', 'js/services/dashboard-service.js',
   'js/services/priority-service.js', 'js/services/settings-service.js',
-  'js/utils/autocaps.js', 'js/utils/dom.js', 'js/utils/format.js',
+  'js/utils/autocaps.js', 'js/utils/dom.js', 'js/utils/format.js', 'js/utils/motion.js',
   'js/views/archive.js', 'js/views/calendar.js', 'js/views/clients.js', 'js/views/crm-ui.js', 'js/views/dashboard.js',
   'js/views/notes.js', 'js/views/projects.js', 'js/views/prospects.js', 'js/views/quotes.js', 'js/views/reminders.js', 'js/views/requests.js',
   'js/views/settings.js', 'js/views/tasks.js', 'js/views/timeline.js', 'js/views/upcoming.js',

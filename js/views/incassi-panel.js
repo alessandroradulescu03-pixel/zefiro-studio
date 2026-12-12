@@ -20,42 +20,58 @@ const RECENT = 5;
 const reduced = () => document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const colorFor = (s) => AVATAR[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR.length];
 
-/** Linea morbida che passa per i punti (Catmull-Rom → curve di Bézier). */
-function smoothPath(pts) {
-  if (pts.length < 2) return '';
+/* Coordinate del grafico in percentuale (viewBox 0..100): così il pallino e i suggerimenti
+   in HTML combaciano con la linea a qualsiasi larghezza. */
+const X = (i) => 3 + (i * 94) / 11;
+const TOP = 10; const BASE = 96;
+
+/** Curva morbida che non "sfora" mai: tangenti orizzontali a ogni mese (niente valori sotto zero). */
+function curve(pts) {
   let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i]; const k = (x1 - x0) / 2;
+    d += ` C${(x0 + k).toFixed(2)},${y0.toFixed(2)} ${(x1 - k).toFixed(2)},${y1.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)}`;
   }
   return d;
 }
 
 function chart(months, lastIndex) {
-  const W = 640; const H = 130; const top = 14; const bottom = 22;
   const shown = months.slice(0, lastIndex + 1);
   const max = Math.max(...shown, 1);
-  const x = (i) => 8 + (i * (W - 16)) / 11;
-  const y = (v) => top + (H - top - bottom) * (1 - v / max);
-  const pts = shown.map((v, i) => [x(i), y(v)]);
-  const line = smoothPath(pts);
-  const area = pts.length > 1 ? `${line} L${pts[pts.length - 1][0]},${H - bottom} L${pts[0][0]},${H - bottom} Z` : '';
-  const end = pts[pts.length - 1];
+  const Y = (v) => BASE - (BASE - TOP) * (v / max);
+  const pts = shown.map((v, i) => [X(i), Y(v)]);
+  const line = curve(pts);
+  const area = `${line} L${pts[pts.length - 1][0]},100 L${pts[0][0]},100 Z`;
+  const ahead = lastIndex < 11 ? `M${X(lastIndex)},${BASE} L${X(11)},${BASE}` : '';
+  const [ex, ey] = pts[pts.length - 1];
   return html`
-    <svg class="inc-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Incassi mese per mese">
-      <defs>
-        <linearGradient id="incArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
-      ${area ? html`<path class="inc-chart__area" d="${area}" fill="url(#incArea)"/>` : ''}
-      ${line ? html`<path class="inc-chart__line" d="${line}" pathLength="1"/>` : ''}
-      ${shown.map((v, i) => html`<circle class="inc-chart__hit" cx="${x(i)}" cy="${y(v)}" r="14"><title>${MONTHS[i]}: ${euro(v)}</title></circle>`)}
-      ${end ? html`<circle class="inc-chart__glow" cx="${end[0]}" cy="${end[1]}" r="9"/><circle class="inc-chart__dot" cx="${end[0]}" cy="${end[1]}" r="5"/>` : ''}
-      ${MONTHS.map((m, i) => html`<text class="inc-chart__m ${i === lastIndex ? 'is-now' : ''}" x="${x(i)}" y="${H - 5}" text-anchor="middle">${m[0]}</text>`)}
-    </svg>`;
+    <div class="inc-chart">
+      <div class="inc-chart__grid" aria-hidden="true"><i></i><i></i><i></i></div>
+      <svg class="inc-chart__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="incArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9BE3FF" stop-opacity=".55"/><stop offset=".6" stop-color="#5CCBFF" stop-opacity=".12"/><stop offset="1" stop-color="#5CCBFF" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="incLine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#9BE3FF"/><stop offset="1" stop-color="#FFFFFF"/>
+          </linearGradient>
+        </defs>
+        ${ahead ? html`<path class="inc-chart__ahead" d="${ahead}"/>` : ''}
+        <g class="inc-chart__reveal">
+          <path class="inc-chart__area" d="${area}" fill="url(#incArea)"/>
+          <path class="inc-chart__glowline" d="${line}"/>
+          <path class="inc-chart__line" d="${line}" stroke="url(#incLine)"/>
+        </g>
+      </svg>
+      <span class="inc-chart__dot" style="left:${ex}%;top:${ey}%" aria-hidden="true"></span>
+      ${shown.map((v, i) => html`
+        <span class="inc-col ${i === lastIndex ? 'is-now' : ''}" style="left:${X(i)}%;--y:${Y(v)}%" tabindex="0" aria-label="${MONTHS[i]}: ${euro(v)}">
+          <span class="inc-col__tip"><small>${MONTHS[i]}</small>${euro(v)}</span>
+        </span>`)}
+      <div class="inc-chart__months" aria-hidden="true">
+        ${MONTHS.map((m, i) => html`<span class="${i === lastIndex ? 'is-now' : i > lastIndex ? 'is-future' : ''}" style="left:${X(i)}%">${m.slice(0, 3)}</span>`)}
+      </div>
+    </div>`;
 }
 
 /** Conta da 0 al valore (solo la prima volta). */
@@ -104,22 +120,27 @@ export function mountIncassi(slot) {
     render(slot, html`
       <section class="inc" aria-label="Incassi">
         <div class="inc-hero">
+          <span class="inc-hero__winds" aria-hidden="true">
+            <svg viewBox="0 0 600 200" preserveAspectRatio="none"><path d="M-20 70 C 80 30, 160 110, 260 70 S 440 30, 620 80"/><path d="M-20 120 C 100 80, 200 160, 320 115 S 500 80, 620 130"/><path d="M-20 160 C 120 130, 220 190, 360 155 S 520 130, 620 170"/></svg>
+          </span>
+          <img class="inc-hero__mark" src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="" aria-hidden="true">
           <div class="inc-hero__top">
+            <img class="inc-hero__logo" src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="" aria-hidden="true">
             <span class="inc-hero__label">Incassato nel</span>
             <span class="inc-year">
               <button type="button" class="inc-year__btn" data-action="inc-year" data-d="-1" aria-label="Anno precedente" ${state.year <= years[0] ? 'disabled' : ''}>${icon('chevron-right', 'icon--sm')}</button>
               <strong>${state.year}</strong>
               <button type="button" class="inc-year__btn" data-action="inc-year" data-d="1" aria-label="Anno successivo" ${state.year >= now.getFullYear() ? 'disabled' : ''}>${icon('chevron-right', 'icon--sm')}</button>
             </span>
-            <span class="inc-hero__cur">EUR</span>
+            <span class="inc-hero__cur">ZEFIRO · EUR</span>
           </div>
           <div class="inc-hero__amount" data-slot="inc-total">${state.rows ? euro(total) : '…'}</div>
           ${state.rows ? chart(months, lastIndex) : html`<div class="inc-chart inc-chart--loading"></div>`}
           <div class="inc-hero__bottom">
             <span class="inc-hero__meta">${yearRows.length ? `${yearRows.length} ${yearRows.length === 1 ? 'incasso' : 'incassi'} · mese migliore: ${MONTHS[best]}` : 'Nessun incasso registrato quest\'anno'}</span>
             ${isCurrent && delta !== null ? html`
-              <span class="inc-pill ${delta < 0 ? 'is-down' : ''}">${delta < 0 ? '↓' : '↑'} ${Math.abs(delta)}% rispetto a ${prevName}</span>`
-              : isCurrent && thisMonth > 0 ? html`<span class="inc-pill">Primo incasso di ${MONTHS[now.getMonth()].toLowerCase()} 🎉</span>` : ''}
+              <span class="inc-pill ${delta < 0 ? 'is-down' : ''}"><b>${delta < 0 ? '↓' : '↑'} ${Math.abs(delta)}%</b> rispetto a ${prevName}</span>`
+              : isCurrent && thisMonth > 0 ? html`<span class="inc-pill">${icon('sparkles', 'icon--sm')}Primo incasso di ${MONTHS[now.getMonth()].toLowerCase()}</span>` : ''}
           </div>
         </div>
 

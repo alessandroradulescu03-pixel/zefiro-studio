@@ -118,24 +118,28 @@ export function mountSidebar(el) {
   });
   nav.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); undock(); });
 
-  /* ---------- voci sempre intere ----------
-   Se la barra è più bassa dell'elenco, una voce tagliata anche di poco non si mostra:
-   sparisce in dissolvenza e ricompare intera quando scorri. In fondo compare un segnale "ce n'è ancora". */
-  const items = [...nav.querySelectorAll('.sb__item')];
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => e.target.classList.toggle('is-cut', e.intersectionRatio < 0.98));
-      if (entries.some((e) => e.target.getAttribute('aria-current') === 'page')) placePill(false);
-    }, { root: nav, threshold: [0, 0.98, 1] });
-    items.forEach((it) => io.observe(it));
-  }
+  /* ---------- tutte le voci nella barra ----------
+     Niente voci nascoste o "agganciate" durante lo scorrimento: se lo spazio è poco
+     le pillole si abbassano un po' (fino a 32px) così ci stanno tutte; solo se
+     proprio non bastano si scorre normalmente, con una sfumatura ai bordi. */
+  const fit = () => {
+    if (!nav.clientHeight) return;
+    let h = 46; let gap = 9;
+    const apply = () => { nav.style.setProperty('--sb-h', `${h}px`); nav.style.setProperty('--sb-gap', `${gap}px`); };
+    apply();
+    while (nav.scrollHeight > nav.clientHeight + 1 && h > 32) {
+      h -= 2; gap = Math.max(3, gap - 1); apply();
+    }
+    updateMore();
+    placePill(false);
+  };
   const updateMore = () => {
     nav.classList.toggle('has-more-below', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 4);
     nav.classList.toggle('has-more-above', nav.scrollTop > 4);
   };
   nav.addEventListener('scroll', updateMore, { passive: true });
-  if ('ResizeObserver' in window) new ResizeObserver(updateMore).observe(nav);
-  requestAnimationFrame(updateMore);
+  if ('ResizeObserver' in window) new ResizeObserver(() => fit()).observe(nav);
+  requestAnimationFrame(fit);
 
   /* ---------- pillola blu che scorre sulla voce attiva ----------
      Un solo elemento che si sposta: durante il passaggio si allunga tra la voce di partenza
@@ -159,8 +163,7 @@ export function mountSidebar(el) {
     const px = (o) => ({ top: `${o.top}px`, left: `${o.left}px`, width: `${o.width}px`, height: `${o.height}px` });
     pillAnim?.cancel();
     Object.assign(pill.style, px(next));
-    const show = !link.classList.contains('is-cut');
-    pill.classList.toggle('is-on', show);
+    pill.classList.add('is-on');
     if (animate && pillRect && pill.animate && !reduced() && Math.abs(pillRect.top - next.top) > 2 && Math.abs(pillRect.left - next.left) < 2) {
       const top = Math.min(pillRect.top, next.top);
       const bottom = Math.max(pillRect.top + pillRect.height, next.top + next.height);
@@ -172,8 +175,7 @@ export function mountSidebar(el) {
     }
     pillRect = next;
   };
-  if ('ResizeObserver' in window) new ResizeObserver(() => placePill(false)).observe(nav);
-  document.fonts?.ready.then(() => placePill(false));
+  document.fonts?.ready.then(fit);
 
   /* ---------- nomi nella barra chiusa ----------
      Il nome compare accanto all'icona, centrato in altezza, anche se l'elenco è scorso. */
@@ -251,7 +253,7 @@ export function mountSidebar(el) {
       lastRoute = state.route?.id; lastMode = state.navMode;
       // la modalità cambia larghezza con una transizione: si aspetta che finisca
       requestAnimationFrame(() => placePill(animate));
-      if (!animate) setTimeout(() => placePill(false), 360);
+      if (!animate) setTimeout(fit, 360);
     }
     el.querySelector('[data-slot="strip-label"]').textContent = getModuleById(state.route?.id)?.label || '';
     // barra chiusa su computer: il logo riapre la barra

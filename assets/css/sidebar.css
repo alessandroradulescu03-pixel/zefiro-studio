@@ -86,18 +86,18 @@
   margin-top: -18px; /* lo spazio in più non sposta le voci */
 }
 .sb__nav::-webkit-scrollbar { display: none; }
-.sb__section + .sb__section { margin-top: 18px; position: relative; }
+.sb__section + .sb__section { margin-top: calc(var(--sb-gap, 9px) * 2); position: relative; }
 .sb__section + .sb__section::before {
   content: ""; position: absolute; left: 22px; right: 22px; top: -10px; height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.1), transparent);
 }
 .sb__section-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* solo per lettori di schermo */
-.sb__list { display: flex; flex-direction: column; gap: 9px; }
+.sb__list { display: flex; flex-direction: column; gap: var(--sb-gap, 9px); }
 
 .sb__item {
   position: relative;
   display: flex; align-items: center; gap: 12px;
-  width: 100%; height: 46px; padding: 0 14px 0 8px;
+  width: 100%; height: var(--sb-h, 46px); padding: 0 14px 0 8px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255,255,255,.085) 0%, rgba(255,255,255,.035) 100%);
   border: 1px solid rgba(255,255,255,.06);
@@ -145,7 +145,7 @@
 .sb__round:hover { transform: scale(1.1) rotate(-10deg); }
 .sb__ico {
   display: grid; place-items: center; flex-shrink: 0;
-  width: 32px; height: 32px; border-radius: 50%;
+  width: min(32px, calc(var(--sb-h, 46px) - 6px)); height: min(32px, calc(var(--sb-h, 46px) - 6px)); border-radius: 50%;
   transform: scale(calc(var(--dock, 1) * var(--hov, 1))) rotate(var(--rot, 0deg));
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
@@ -310,11 +310,11 @@
 .app[data-nav="rail"] .sb__toggle { display: none; }
 .app[data-nav="rail"] .sb__brand { flex: none; margin: 0 auto; gap: 0; } /* "flex: 0" lo schiacciava a larghezza zero: il logo usciva a destra */
 .app[data-nav="rail"] .sb__nav { padding: 24px 0 26px; }
-.app[data-nav="rail"] .sb__section + .sb__section { margin-top: 14px; }
+.app[data-nav="rail"] .sb__section + .sb__section { margin-top: calc(var(--sb-gap, 9px) + 5px); }
 .app[data-nav="rail"] .sb__section + .sb__section::before { left: 26px; right: 26px; top: -8px; }
-.app[data-nav="rail"] .sb__list { align-items: center; gap: 6px; }
+.app[data-nav="rail"] .sb__list { align-items: center; gap: max(3px, calc(var(--sb-gap, 9px) - 3px)); }
 .app[data-nav="rail"] .sb__item {
-  width: 46px; height: 46px; padding: 0; justify-content: center; margin: 0 auto;
+  width: var(--sb-h, 46px); height: var(--sb-h, 46px); padding: 0; justify-content: center; margin: 0 auto;
   border-radius: 50%;
 }
 .app[data-nav="rail"] .sb__item[aria-current="page"] { background: transparent; }
@@ -369,11 +369,12 @@
 }
 [data-motion="reduced"] .sb__ico, [data-motion="reduced"] .sb__item, [data-motion="reduced"] .sb__item::after { transform: none !important; }
 
-/* ---------- voci sempre intere (js: IntersectionObserver) ---------- */
-.sb__nav { position: relative; scroll-snap-type: y proximity; scroll-padding: 8px 0; }
-.sb__item { scroll-snap-align: start; }
-.sb__item.is-cut { opacity: 0; pointer-events: none; } /* niente "scale": rimpicciolita rientrerebbe e lampeggerebbe */
-.sb__item { transition-property: background, color, transform, box-shadow, border-color, opacity; }
-.sb__item.is-cut { transition-duration: 220ms; }
+/* ---------- tutte le voci nella barra (js: fit) ----------
+   Le pillole si abbassano un po' se serve; solo se non bastano si scorre, con una sfumatura. */
+.sb__nav { position: relative; }
+.sb__item { transition-property: background, color, transform, box-shadow, border-color; }
+.sb__nav.has-more-below { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
+.sb__nav.has-more-above { -webkit-mask-image: linear-gradient(180deg, transparent 18px, #000 54px); mask-image: linear-gradient(180deg, transparent 18px, #000 54px); }
+.sb__nav.has-more-above.has-more-below { -webkit-mask-image: linear-gradient(180deg, transparent 18px, #000 54px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, transparent 18px, #000 54px, #000 calc(100% - 36px), transparent); }
 .sb__nav { padding-bottom: 26px; } /* spazio per la curva dell'ultima voce */
 

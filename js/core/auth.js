@@ -162,23 +162,78 @@ export function requireLogin() {
   });
 }
 
+const ICONS = {
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.6 6.6A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9.6 9.6 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+};
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+};
+
 function showGate({ setup = false, onDone } = {}) {
   const gate = document.createElement('div');
   gate.className = 'auth-gate';
+  const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   gate.innerHTML = `
-    <form class="auth-card" novalidate>
-      <img class="auth-card__logo" src="assets/img/brand/zefiro-logo-scuro.svg" alt="ZEFIRO Digital Studio" width="168" height="40">
-      <h1 class="auth-card__title">Studio Manager</h1>
-      ${setup
-        ? `<p class="auth-card__text">L'accesso non è ancora configurato. Apri <b>js/config/auth.js</b> e inserisci la chiave <b>publishable</b> del progetto Supabase, poi ricarica la pagina.</p>`
-        : `<p class="auth-card__text">Accedi per continuare.</p>
-           <label class="field"><span class="field__label">Email</span>
-             <input class="input" type="email" name="email" autocomplete="username" required></label>
-           <label class="field"><span class="field__label">Password</span>
-             <input class="input" type="password" name="password" autocomplete="current-password" required></label>
-           <p class="auth-card__error" role="alert" hidden></p>
-           <button class="btn btn--primary auth-card__btn" type="submit">Entra</button>`}
-    </form>`;
+    <div class="auth-bg" aria-hidden="true">
+      <span class="auth-bg__blob auth-bg__blob--1"></span>
+      <span class="auth-bg__blob auth-bg__blob--2"></span>
+      <span class="auth-bg__blob auth-bg__blob--3"></span>
+      <svg class="auth-bg__winds" viewBox="0 0 1200 800" preserveAspectRatio="none">
+        <path d="M-50 260 C 200 160, 380 360, 620 250 S 1000 140, 1260 260"/>
+        <path d="M-50 380 C 240 300, 420 480, 680 380 S 1040 290, 1260 400"/>
+        <path d="M-50 520 C 220 450, 460 610, 720 520 S 1080 440, 1260 540"/>
+      </svg>
+      <span class="auth-bg__grid"></span>
+    </div>
+    <div class="auth-shell">
+      <section class="auth-hero" aria-hidden="true">
+        <div class="auth-hero__mark">
+          <span class="auth-hero__halo"></span>
+          <img src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="">
+        </div>
+        <p class="auth-hero__date">${today}</p>
+        <h2 class="auth-hero__title">${greeting()}, <span>Ale</span>.</h2>
+        <p class="auth-hero__text">Clienti, progetti, preventivi e incassi:<br>tutto il tuo studio, in un soffio.</p>
+        <ul class="auth-hero__chips">
+          <li>Sincronizzato ovunque</li><li>Dati protetti</li><li>Funziona anche offline</li>
+        </ul>
+      </section>
+      <form class="auth-card" novalidate>
+        <img class="auth-card__logo" src="assets/img/brand/zefiro-logo-scuro.svg" alt="ZEFIRO Digital Studio" width="168" height="40">
+        <div>
+          <h1 class="auth-card__title">Studio Manager</h1>
+          ${setup
+            ? `<p class="auth-card__text">L'accesso non è ancora configurato. Apri <b>js/config/auth.js</b> e inserisci la chiave <b>publishable</b> del progetto Supabase, poi ricarica la pagina.</p>`
+            : `<p class="auth-card__text">Bentornato! Accedi per continuare.</p>`}
+        </div>
+        ${setup ? '' : `
+          <label class="auth-field">
+            <span class="auth-field__label">Email</span>
+            <span class="auth-field__box">
+              <span class="auth-field__ico">${ICONS.mail}</span>
+              <input type="email" name="email" autocomplete="username" placeholder="nome@esempio.it" required>
+            </span>
+          </label>
+          <label class="auth-field">
+            <span class="auth-field__label">Password</span>
+            <span class="auth-field__box">
+              <span class="auth-field__ico">${ICONS.lock}</span>
+              <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+              <button type="button" class="auth-field__eye" data-action="toggle-pw" aria-label="Mostra password">${ICONS.eye}</button>
+            </span>
+          </label>
+          <p class="auth-card__error" role="alert" hidden></p>
+          <button class="auth-btn" type="submit"><span class="auth-btn__text">Entra</span><span class="auth-btn__ico">${ICONS.arrow}</span></button>
+          <p class="auth-card__foot">ZEFIRO Digital Studio · accesso riservato</p>`}
+      </form>
+    </div>`;
   document.body.appendChild(gate);
   document.documentElement.classList.add('is-locked');
   hideSplash();
@@ -187,21 +242,39 @@ function showGate({ setup = false, onDone } = {}) {
   const form = gate.querySelector('form');
   const err = gate.querySelector('.auth-card__error');
   const btn = gate.querySelector('button[type="submit"]');
+  const btnText = btn.querySelector('.auth-btn__text');
+  const btnIco = btn.querySelector('.auth-btn__ico');
+  const eye = gate.querySelector('[data-action="toggle-pw"]');
+  eye.addEventListener('click', () => {
+    const show = form.password.type === 'password';
+    form.password.type = show ? 'text' : 'password';
+    eye.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+    eye.setAttribute('aria-label', show ? 'Nascondi password' : 'Mostra password');
+    form.password.focus();
+  });
+  const fail = (msg) => {
+    err.textContent = msg; err.hidden = false;
+    form.classList.remove('is-shaking'); void form.offsetWidth; form.classList.add('is-shaking');
+  };
   form.email.focus();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     err.hidden = true;
-    if (!form.email.value || !form.password.value) { err.textContent = 'Inserisci email e password.'; err.hidden = false; return; }
-    btn.disabled = true; btn.textContent = 'Accesso…';
+    if (!form.email.value || !form.password.value) { fail('Inserisci email e password.'); return; }
+    btn.disabled = true; btn.classList.add('is-loading'); btnText.textContent = 'Accesso…';
     try {
       const s = await signIn(form.email.value, form.password.value);
-      gate.remove();
+      btn.classList.remove('is-loading'); btn.classList.add('is-done');
+      btnText.textContent = 'Eccoci!'; btnIco.innerHTML = ICONS.check;
+      await new Promise((r) => setTimeout(r, 450));
+      gate.classList.add('is-leaving');
       document.documentElement.classList.remove('is-locked');
       onDone(s);
+      setTimeout(() => gate.remove(), 650);
     } catch (ex) {
-      err.textContent = ex.message; err.hidden = false;
-      btn.disabled = false; btn.textContent = 'Entra';
+      btn.disabled = false; btn.classList.remove('is-loading'); btnText.textContent = 'Entra';
       form.password.value = ''; form.password.focus();
+      fail(ex.message);
     }
   });
 }

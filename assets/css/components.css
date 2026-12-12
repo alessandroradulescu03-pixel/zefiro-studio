@@ -370,7 +370,9 @@
 .page-head__actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
 /* Animazione d'ingresso delle viste */
-.view-enter { animation: view-in var(--dur-3) var(--ease-out) both; }
+/* "backwards" e non "both": finita l'animazione la pagina non deve restare "trasformata",
+   altrimenti su Safari gli elementi fissi (il + in basso a destra) si agganciano alla pagina invece che allo schermo. */
+.view-enter { animation: view-in var(--dur-3) var(--ease-out) backwards; }
 @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* Elenco a righe */

@@ -563,6 +563,8 @@ button.attach__name:hover { color: var(--zf-sky); text-decoration: underline; }
   .fab:active { transform: scale(0.94); }
   .fab .icon { width: 24px; height: 24px; }
   html.is-offline .fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  /* spazio in fondo alla pagina: l'ultima riga si può far salire sopra il + */
+  .main:has(.fab) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .offline-bar { border-radius: var(--r-lg); }
   .attach__item { grid-template-columns: 36px minmax(0, 1fr) auto; }
   .attach__meta { display: none; }

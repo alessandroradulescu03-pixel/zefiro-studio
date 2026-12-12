@@ -8,14 +8,14 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'assets/css/tokens.css', 'assets/css/base.css', 'assets/css/layout.css', 'assets/css/components.css',
+  'assets/css/tokens.css', 'assets/css/base.css', 'assets/css/layout.css', 'assets/css/sidebar.css', 'assets/css/components.css',
   'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css', 'assets/css/motion.css',
   'assets/img/favicon.svg', 'assets/img/favicon-32.png', 'assets/img/apple-touch-icon.png',
   'assets/img/app/icon-192.png', 'assets/img/app/icon-512.png', 'assets/img/app/icon-maskable-512.png',

@@ -118,28 +118,16 @@ export function mountSidebar(el) {
   });
   nav.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); undock(); });
 
-  /* ---------- tutte le voci nella barra ----------
-     Niente voci nascoste o "agganciate" durante lo scorrimento: se lo spazio è poco
-     le pillole si abbassano un po' (fino a 32px) così ci stanno tutte; solo se
-     proprio non bastano si scorre normalmente, con una sfumatura ai bordi. */
-  const fit = () => {
-    if (!nav.clientHeight) return;
-    let h = 46; let gap = 9;
-    const apply = () => { nav.style.setProperty('--sb-h', `${h}px`); nav.style.setProperty('--sb-gap', `${gap}px`); };
-    apply();
-    while (nav.scrollHeight > nav.clientHeight + 1 && h > 32) {
-      h -= 2; gap = Math.max(3, gap - 1); apply();
-    }
-    updateMore();
-    placePill(false);
-  };
+  /* ---------- voci sempre cliccabili ----------
+     Nessuna voce viene nascosta: se l'elenco è più lungo della barra si scorre in modo
+     fluido e le voci al bordo sfumano (assets/css/sidebar.css). */
   const updateMore = () => {
     nav.classList.toggle('has-more-below', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 4);
     nav.classList.toggle('has-more-above', nav.scrollTop > 4);
   };
   nav.addEventListener('scroll', updateMore, { passive: true });
-  if ('ResizeObserver' in window) new ResizeObserver(() => fit()).observe(nav);
-  requestAnimationFrame(fit);
+  if ('ResizeObserver' in window) new ResizeObserver(updateMore).observe(nav);
+  requestAnimationFrame(updateMore);
 
   /* ---------- pillola blu che scorre sulla voce attiva ----------
      Un solo elemento che si sposta: durante il passaggio si allunga tra la voce di partenza
@@ -175,7 +163,8 @@ export function mountSidebar(el) {
     }
     pillRect = next;
   };
-  document.fonts?.ready.then(fit);
+  if ('ResizeObserver' in window) new ResizeObserver(() => placePill(false)).observe(nav);
+  document.fonts?.ready.then(() => placePill(false));
 
   /* ---------- nomi nella barra chiusa ----------
      Il nome compare accanto all'icona, centrato in altezza, anche se l'elenco è scorso. */
@@ -253,7 +242,7 @@ export function mountSidebar(el) {
       lastRoute = state.route?.id; lastMode = state.navMode;
       // la modalità cambia larghezza con una transizione: si aspetta che finisca
       requestAnimationFrame(() => placePill(animate));
-      if (!animate) setTimeout(fit, 360);
+      if (!animate) setTimeout(() => placePill(false), 360);
     }
     el.querySelector('[data-slot="strip-label"]').textContent = getModuleById(state.route?.id)?.label || '';
     // barra chiusa su computer: il logo riapre la barra

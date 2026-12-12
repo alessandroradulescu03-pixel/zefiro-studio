@@ -182,6 +182,10 @@
   font-size: var(--fs-md);
   transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
+/* Campi su una riga: interlinea "normale". Con l'interlinea della pagina (1,5) e l'altezza fissa,
+   su iPhone il cursore esce più alto del testo e scende sotto la riga. */
+.input, .select, .combo__input { line-height: normal; }
+.input, .textarea, .combo__input { caret-color: var(--zf-sky); }
 .textarea { height: auto; min-height: 96px; padding: var(--sp-3); resize: vertical; }
 .input::placeholder, .textarea::placeholder { color: var(--text-3); }
 .input:hover, .select:hover, .textarea:hover { border-color: rgba(169, 186, 213, 0.28); }

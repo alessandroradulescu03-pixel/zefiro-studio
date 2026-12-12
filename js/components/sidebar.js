@@ -35,7 +35,7 @@ export function mountSidebar(el) {
     <div class="sb">
       <div class="sb__head">
         <a class="sb__brand" href="${hrefFor('dashboard')}" aria-label="ZEFIRO Studio Manager — Dashboard">
-          <span class="sb__logo">${brandImage(BRAND.symbolDark, { className: 'sb__symbol', width: 28, height: 20 })}</span>
+          <span class="sb__logo">${brandImage('assets/img/brand/zefiro-simbolo-trasparente.svg', { className: 'sb__symbol', width: 30, height: 24 })}</span>
           <span class="sb__brand-text"><strong>ZEFIRO</strong><small>Studio Manager</small></span>
         </a>
         <button type="button" class="sb__round sb__toggle" data-action="collapse-sidebar" aria-label="Riduci barra" title="Riduci barra">${icon('chevrons-left', 'icon--sm')}</button>

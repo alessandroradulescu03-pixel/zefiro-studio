@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -19,7 +19,7 @@ const APP_FILES = [
   'assets/css/views.css', 'assets/css/auth.css', 'assets/css/crm.css', 'assets/css/quotes.css', 'assets/css/motion.css',
   'assets/img/favicon.svg', 'assets/img/favicon-32.png', 'assets/img/apple-touch-icon.png',
   'assets/img/app/icon-192.png', 'assets/img/app/icon-512.png', 'assets/img/app/icon-maskable-512.png',
-  'assets/img/brand/zefiro-simbolo-scuro.svg', 'assets/img/brand/zefiro-simbolo.svg',
+  'assets/img/brand/zefiro-simbolo-scuro.svg', 'assets/img/brand/zefiro-simbolo.svg', 'assets/img/brand/zefiro-simbolo-trasparente.svg',
   'assets/img/brand/zefiro-logo-scuro.svg', 'assets/img/brand/zefiro-logo-chiaro.svg',
   'js/app.js',
   'js/components/attachments.js', 'js/components/contact.js', 'js/components/empty-state.js', 'js/components/form-dialog.js', 'js/components/icons.js',

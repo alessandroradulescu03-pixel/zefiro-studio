@@ -11,9 +11,10 @@ import { html, render } from '../utils/dom.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { confirmDialog } from './modal.js';
-import { listFiles, uploadFile, downloadFile, deleteFile, MAX_FILE_MB } from '../core/storage.js';
+import { listFiles, uploadFile, downloadFile, deleteFile, signedUrl, MAX_FILE_MB } from '../core/storage.js';
 
-const PREVIEW = /^(image\/|application\/pdf|text\/plain)/;
+/** File che il browser sa mostrare da solo: si aprono in una nuova scheda. Gli altri si scaricano. */
+const PREVIEW = /^(image\/|video\/|audio\/|application\/pdf|text\/plain)/;
 
 export function formatSize(bytes) {
   if (!bytes) return '';
@@ -22,21 +23,34 @@ export function formatSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 }
 
-const fileIcon = (type) => (type.startsWith('image/') ? 'image' : type === 'application/pdf' ? 'file-text' : 'paperclip');
+const fileIcon = (type) => (type.startsWith('image/') ? 'image' : type.startsWith('video/') ? 'film' : type === 'application/pdf' ? 'file-text' : 'paperclip');
 
-/** Apre (immagini, PDF) o scarica il file. */
+/**
+ * Apre (foto, video, PDF) o scarica il file con un link temporaneo di Supabase:
+ * niente attesa del download completo, i video partono subito.
+ * La scheda nuova si apre SUBITO al clic (altrimenti Safari e iPhone la bloccano)
+ * e riceve l'indirizzo appena il link è pronto.
+ */
 export async function openFile(path, name, type = '') {
-  const blob = await downloadFile(path);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  if (PREVIEW.test(type || blob.type)) a.target = '_blank';
-  else a.download = name;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const preview = PREVIEW.test(type);
+  const tab = preview ? window.open('', '_blank') : null;
+  if (tab) {
+    try { tab.document.title = name; tab.document.body.style.cssText = 'margin:0;background:#0b1630;color:#a9bad5;font:15px system-ui;display:grid;place-items:center;height:100vh'; tab.document.body.textContent = `Apertura di ${name}…`; } catch { /* scheda già su un altro sito */ }
+  }
+  try {
+    const url = await signedUrl(path, { download: preview ? '' : name });
+    if (tab) { tab.location.replace(url); return; }
+    const a = document.createElement('a');
+    a.href = url;
+    if (preview) a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (err) {
+    tab?.close();
+    throw err;
+  }
 }
 
 export function attachmentsSection({ table, id = null }) {

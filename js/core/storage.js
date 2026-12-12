@@ -97,6 +97,24 @@ export async function uploadFile(table, id, file) {
   return path;
 }
 
+/**
+ * Link temporaneo (firmato) per aprire un file senza scaricarlo tutto prima:
+ * i video partono subito e si caricano mentre li guardi, le foto e i PDF si aprono nel browser.
+ * Il link scade dopo `expiresIn` secondi. Con `download` il browser lo salva invece di aprirlo.
+ */
+export async function signedUrl(path, { expiresIn = 3600, download = '' } = {}) {
+  const res = await call('POST', `${base()}/object/sign/${BUCKET}/${enc(path)}`, {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expiresIn }),
+  });
+  const { signedURL, signedUrl: alt } = await res.json();
+  const rel = signedURL || alt;
+  if (!rel) throw new Error('Impossibile aprire il file. Riprova.');
+  const url = new URL(rel.startsWith('http') ? rel : `${base()}${rel.startsWith('/') ? '' : '/'}${rel}`);
+  if (download) url.searchParams.set('download', download);
+  return url.toString();
+}
+
 export async function downloadFile(path) {
   const res = await call('GET', `${base()}/object/authenticated/${BUCKET}/${enc(path)}`);
   return res.blob();

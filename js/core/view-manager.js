@@ -13,7 +13,7 @@ import { appState } from './state.js';
 import { icon } from '../components/icons.js';
 import { emptyState } from '../components/empty-state.js';
 import { hrefFor } from '../config/modules.js';
-import { pageOpened, reducedMotion } from '../utils/motion.js';
+import { pageOpened } from '../utils/motion.js';
 
 let cleanup = null;
 let navigationId = 0;
@@ -32,7 +32,6 @@ export async function showView(container, { module, segments }) {
     if (current !== navigationId) return; // è arrivata un'altra navigazione nel frattempo
 
     const swap = () => {
-      if (current !== navigationId) return; // nel frattempo si è già cambiata sezione
       runCleanup();
       container.innerHTML = '';
       const result = view.mount(container, { module, segments });
@@ -41,14 +40,9 @@ export async function showView(container, { module, segments }) {
       if (!sameModule) window.scrollTo({ top: 0 });
     };
 
-    // cambio sezione: la pagina vecchia esce sfumando mentre la nuova entra (View Transitions);
-    // dove non c'è, o con animazioni ridotte, il cambio è immediato come prima
-    if (!sameModule && container.childElementCount && document.startViewTransition && !reducedMotion() && document.visibilityState === 'visible') {
-      const vt = document.startViewTransition(swap);
-      await vt.updateCallbackDone; // un errore nel montaggio arriva al catch qui sotto
-    } else {
-      swap();
-    }
+    // cambio sezione immediato: l'ingresso lo fanno dissolvenza e card a cascata (js/utils/motion.js).
+    // Niente View Transitions: fotografare tutta la pagina a ogni cambio rallentava la navigazione.
+    swap();
 
     if (!sameModule) container.focus({ preventScroll: true });
   } catch (err) {

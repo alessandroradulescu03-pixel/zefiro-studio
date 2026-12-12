@@ -764,3 +764,62 @@ img, svg, video { max-width: 100%; }
 @keyframes zf-pill-in { to { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); } }
 @keyframes zf-pill-shine { to { transform: translateX(100%); } }
 .zf-done__pill { overflow: hidden; }
+
+/* ==========================================================
+   PRESTAZIONI — fluidità prima di tutto
+   Il vetro sfocato (backdrop-filter), le ombre-filtro animate e le sfocature
+   su decine di elementi insieme costano molto alla scheda video, soprattutto
+   scorrendo. Stesso aspetto, ottenuto con gradienti pieni e solo
+   transform/opacity per il movimento.
+   ========================================================== */
+.card, .stat, .hero { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.card, .stat, .arch-stat, .inc-tile:not(.inc-tile--add), .note, .contact-card {
+  background:
+    radial-gradient(520px circle at var(--mx, 50%) var(--my, -30%), rgba(57, 184, 244, calc(0.10 * var(--spot))), transparent 45%),
+    var(--sheen),
+    linear-gradient(180deg, rgba(16, 38, 82, .86), rgba(9, 23, 50, .9));
+  transition: --spot 360ms ease, transform 380ms var(--glide), box-shadow 300ms ease, border-color 220ms ease;
+}
+/* le card grandi (elenchi) non seguono il mouse: niente ridisegno continuo */
+.card:not(a):hover { --spot: 0; }
+/* ombre più leggere da disegnare */
+:root {
+  --lift-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.3), 0 18px 36px -26px rgba(0,6,24,.95);
+  --lift-shadow-hover: inset 0 1px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.3), 0 24px 44px -24px rgba(23,101,232,.55);
+}
+.toast, .modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.modal-backdrop { background: radial-gradient(120% 80% at 50% 0%, rgba(23,101,232,.16), transparent 60%), rgba(2, 7, 20, .78); }
+.toast { background: linear-gradient(180deg, #18346A, #0C1E42); }
+.topbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* ingressi: niente sfocatura (su liste e calendario erano decine di elementi sfocati insieme) */
+@keyframes mo-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes zf-page-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes zf-modal-in { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@keyframes zf-modal-out { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+.main.mo-page { animation: none; }
+
+/* decorazioni sempre in movimento: senza filtri, e più lente */
+.hero__winds .w-flow { filter: none; stroke-width: 2; opacity: .8; }
+.hero__symbol { filter: none; animation: none; }
+.dash-money__spark .sp-line { filter: none; }
+.progress__bar::after { animation-iteration-count: 2; }
+.empty__icon { animation: none; }
+.hero__winds, .dash-money::after, .stat::after { will-change: auto; }
+.dash-money::after { will-change: transform; }
+
+/* telefono e tablet: niente animazioni infinite decorative, niente vetro */
+@media (pointer: coarse), (max-width: 1100px) {
+  .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(5, 15, 36, .96); }
+  .hero__winds .w-flow, .dash-money::after, .inc-hero__winds svg { animation: none !important; }
+  .hero__winds .w-flow { display: none; }
+  .stat::after { transition: none; }
+  .crm-row__link, a.tl-item__body { transition: background 200ms ease; }
+}
+/* le linee di vento animate vivono su un livello tutto loro: il resto della card non si ridisegna */
+.hero__winds svg, .inc-hero__winds svg, .auth-bg__gusts, .auth-bg__winds, .splash__winds { will-change: transform; }
+/* cambio sezione leggero: solo dissolvenza della pagina (niente "fotografia" della pagina intera) */
+.main { view-transition-name: none; }
+.main.mo-page { animation: zf-main-in 280ms ease-out backwards; }
+@keyframes zf-main-in { from { opacity: 0; } }
+.mo-in { animation-duration: 460ms; }

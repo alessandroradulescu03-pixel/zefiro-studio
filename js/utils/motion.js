@@ -12,8 +12,9 @@
  */
 
 const WINDOW_MS = 2000;           // dopo l'apertura di una sezione, per quanto si anima ciò che compare (i dati arrivano dal server)
-const STAGGER_MS = 45;            // ritardo tra un elemento e il successivo
-const MAX_STAGGER = 12;           // oltre questo numero entrano tutti insieme
+const STAGGER_MS = 35;            // ritardo tra un elemento e il successivo
+const MAX_STAGGER = 10;           // oltre questo numero entrano tutti insieme
+const MAX_ANIMATED = 16;          // oltre questo numero non si anima più niente
 const COUNT_MS = 1100;             // durata del conteggio dei numeri
 
 /** Blocchi che entrano a cascata. */
@@ -92,6 +93,8 @@ function animateTree(root) {
   blocks.forEach((el) => {
     // dentro un blocco che sta già entrando non serve animare di nuovo (es. righe dentro una card)
     if (el.parentElement?.closest('.mo-in') && !el.matches('.crm-row, .list-row, .focus__item, .cal-day, .tl-item, .note')) return;
+    // solo i primi elementi entrano a cascata: sugli elenchi lunghi il resto compare subito (fluidità)
+    if (order >= MAX_ANIMATED) return;
     el.style.setProperty('--mo-delay', `${Math.min(order++, MAX_STAGGER) * STAGGER_MS}ms`);
     el.classList.add('mo-in');
     const done = (e) => {
@@ -134,7 +137,7 @@ export function setupMotion(container) {
 /* ---------- luce che segue il puntatore + leggera prospettiva ----------
  * Imposta --mx/--my (posizione del riflesso) e --rx/--ry (inclinazione) sulla card
  * sotto il mouse. Solo con mouse vero: sui touch non serve. */
-const LIGHT = '.card, .stat, .arch-stat, .inc-tile, .note, .contact-card, .dash-money';
+const LIGHT = 'a.card, .stat, .arch-stat, .inc-tile, .note, .dash-money'; // card piccole: il riflesso si ridisegna poco
 const TILT = 'a.stat, button.stat';
 const TILT_MAX = 3; // gradi
 

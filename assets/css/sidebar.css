@@ -577,3 +577,13 @@
 .sb__item.is-arriving .sb__label { animation: sb-arrive-label2 620ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes sb-arrive2 { 0%, 35% { transform: scale(.82) rotate(-10deg); opacity: .55; } 70% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
 @keyframes sb-arrive-label2 { 0%, 35% { opacity: .45; transform: translateX(-6px); filter: blur(2px); } 100% { opacity: 1; transform: none; filter: none; } }
+
+/* ---------- prestazioni ---------- */
+.sb__pill.is-moving { filter: none; box-shadow: 0 0 18px rgba(57, 184, 244, .45); }
+.sb__item.is-arriving .sb__label { animation-name: sb-label-fast; }
+@keyframes sb-label-fast { 0%, 35% { opacity: .45; transform: translateX(-6px); } 100% { opacity: 1; transform: none; } }
+.sb__arc-fill { filter: none; }
+.sb__orb.is-complete .sb__arc-fill { animation: none; }
+.sidebar-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(2, 7, 20, .72); }
+/* la pallina liquida gira solo quando la barra è in vista e non sul telefono chiuso */
+.app[data-nav="drawer"]:not(.is-nav-open) .sb__wave { animation-play-state: paused; }

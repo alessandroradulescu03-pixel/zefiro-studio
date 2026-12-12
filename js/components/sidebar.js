@@ -63,7 +63,7 @@ export function mountSidebar(el) {
 
       <div class="sb__foot">
         <a class="sb__today" href="${hrefFor('tasks')}" data-tooltip="Da fare oggi">
-          <span class="sb__ring" data-slot="ring" style="--p:0"><span class="sb__wave"></span><span class="sb__wave sb__wave--2"></span><span class="sb__ring-pct" data-slot="ring-pct">–</span></span>
+          <span class="sb__ring" data-slot="ring" style="--p:0"><span class="sb__wave"></span><span class="sb__wave sb__wave--2"></span><img class="sb__ring-logo" src="assets/img/brand/zefiro-simbolo-trasparente.svg" alt="" aria-hidden="true"><span class="sb__ring-pct" data-slot="ring-pct">–</span></span>
           <span class="sb__today-text"><strong>Oggi</strong><small data-slot="today-label">Caricamento…</small></span>
           <span class="sb__today-go">Vai</span>
         </a>

@@ -43,6 +43,7 @@ export function mountSidebar(el) {
       </div>
 
       <nav class="sb__nav" aria-label="Moduli">
+        <span class="sb__pill" aria-hidden="true"></span>
         <button type="button" class="sb__item sb__expand" data-action="expand-sidebar" aria-label="Espandi barra laterale" data-tooltip="Espandi">
           <span class="sb__ico">${icon('chevrons-right', 'icon--sm')}</span>
         </button>
@@ -120,6 +121,90 @@ export function mountSidebar(el) {
   });
   nav.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); undock(); });
 
+  /* ---------- voci sempre intere ----------
+   Se la barra è più bassa dell'elenco, una voce tagliata anche di poco non si mostra:
+   sparisce in dissolvenza e ricompare intera quando scorri. In fondo compare un segnale "ce n'è ancora". */
+  const items = [...nav.querySelectorAll('.sb__item')];
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.target.classList.toggle('is-cut', e.intersectionRatio < 0.98));
+      if (entries.some((e) => e.target.getAttribute('aria-current') === 'page')) placePill(false);
+    }, { root: nav, threshold: [0, 0.98, 1] });
+    items.forEach((it) => io.observe(it));
+  }
+  const updateMore = () => {
+    nav.classList.toggle('has-more-below', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 4);
+    nav.classList.toggle('has-more-above', nav.scrollTop > 4);
+  };
+  nav.addEventListener('scroll', updateMore, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(updateMore).observe(nav);
+  requestAnimationFrame(updateMore);
+
+  /* ---------- pillola blu che scorre sulla voce attiva ----------
+     Un solo elemento che si sposta: durante il passaggio si allunga tra la voce di partenza
+     e quella di arrivo (effetto "liquido"), poi si stringe sulla nuova. */
+  const pill = nav.querySelector('.sb__pill');
+  let pillRect = null;
+  let pillAnim = null;
+  const reduced = () => document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const placePill = (animate) => {
+    const link = nav.querySelector('.sb__item[aria-current="page"]');
+    if (!link || link.offsetParent === null) { pill.classList.remove('is-on'); pillRect = null; return; }
+    const n = nav.getBoundingClientRect();
+    const r = link.getBoundingClientRect();
+    const mode = appState.get().navMode;
+    const next = {
+      top: r.top - n.top + nav.scrollTop,
+      left: r.left - n.left,
+      width: r.width + (mode === 'full' ? 13 : 0), // barra aperta: arriva fino alla colonna
+      height: r.height,
+    };
+    const px = (o) => ({ top: `${o.top}px`, left: `${o.left}px`, width: `${o.width}px`, height: `${o.height}px` });
+    pillAnim?.cancel();
+    Object.assign(pill.style, px(next));
+    const show = !link.classList.contains('is-cut');
+    pill.classList.toggle('is-on', show);
+    if (animate && pillRect && pill.animate && !reduced() && Math.abs(pillRect.top - next.top) > 2 && Math.abs(pillRect.left - next.left) < 2) {
+      const top = Math.min(pillRect.top, next.top);
+      const bottom = Math.max(pillRect.top + pillRect.height, next.top + next.height);
+      const stretch = { ...next, top, height: bottom - top };
+      pillAnim = pill.animate([px(pillRect), { ...px(stretch), offset: 0.45 }, px(next)],
+        { duration: 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' });
+      link.classList.add('is-arriving');
+      pillAnim.finished.then(() => link.classList.remove('is-arriving')).catch(() => link.classList.remove('is-arriving'));
+    }
+    pillRect = next;
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(() => placePill(false)).observe(nav);
+  document.fonts?.ready.then(() => placePill(false));
+
+  /* ---------- nomi nella barra chiusa ----------
+     Il nome compare accanto all'icona, centrato in altezza, anche se l'elenco è scorso. */
+  const tip = document.createElement('div');
+  tip.className = 'sb-tip';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  let tipFor = null;
+  const showTip = (target) => {
+    if (appState.get().navMode !== 'rail' || !target) return;
+    const text = target.dataset.tooltip;
+    if (!text) return;
+    tipFor = target;
+    const r = target.getBoundingClientRect();
+    const sb = el.querySelector('.sb').getBoundingClientRect();
+    tip.textContent = text;
+    tip.style.left = `${sb.right + 12}px`;
+    tip.style.top = `${r.top + r.height / 2}px`;
+    tip.classList.add('is-on');
+  };
+  const hideTip = () => { tipFor = null; tip.classList.remove('is-on'); };
+  el.addEventListener('pointerover', (e) => { const t = e.target.closest('[data-tooltip]'); if (t && t !== tipFor) showTip(t); });
+  el.addEventListener('pointerout', (e) => { if (!e.relatedTarget || !el.contains(e.relatedTarget) || !e.relatedTarget.closest('[data-tooltip]')) hideTip(); });
+  el.addEventListener('focusin', (e) => showTip(e.target.closest('[data-tooltip]')));
+  el.addEventListener('focusout', hideTip);
+  nav.addEventListener('scroll', hideTip, { passive: true });
+  window.addEventListener('hashchange', hideTip);
+
   /* ---------- numeri e anello di oggi ---------- */
   let loading = false;
   let timer = null;
@@ -155,11 +240,20 @@ export function mountSidebar(el) {
 
   /* ---------- stato ---------- */
   let lastDb = null;
+  let lastRoute = null;
+  let lastMode = null;
   const update = (state) => {
     el.querySelectorAll('.nav-link').forEach((link) => {
       if (link.dataset.module === state.route?.id) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    if (state.route?.id !== lastRoute || state.navMode !== lastMode) {
+      const animate = state.navMode === lastMode && lastRoute !== null;
+      lastRoute = state.route?.id; lastMode = state.navMode;
+      // la modalità cambia larghezza con una transizione: si aspetta che finisca
+      requestAnimationFrame(() => placePill(animate));
+      if (!animate) setTimeout(() => placePill(false), 360);
+    }
     el.querySelector('[data-slot="strip-label"]').textContent = getModuleById(state.route?.id)?.label || '';
     el.querySelector('.sb__expand').hidden = !(state.navMode === 'rail' && window.matchMedia(DESKTOP_QUERY).matches);
     el.querySelector('.sb__toggle').hidden = state.navMode !== 'full';

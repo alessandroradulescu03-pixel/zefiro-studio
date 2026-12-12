@@ -25,8 +25,9 @@
   display: flex; flex-direction: column;
   border-radius: 30px;
   background:
-    radial-gradient(90% 22% at 50% 0%, rgba(80, 160, 255, 0.55), transparent 100%),
-    linear-gradient(180deg, #1F5FD6 0%, #12347D 14%, #0B1D45 30%, #08122B 52%, #060C1D 78%, #050915 100%);
+    radial-gradient(90% 110px at 50% 0%, rgba(80, 160, 255, 0.5), transparent 100%),
+    /* blu acceso solo dietro al logo: dalla prima voce in giù è già scuro, così la voce attiva risalta */
+    linear-gradient(180deg, #1F5FD6 0px, #163F9A 52px, #0D2558 96px, #0A1838 150px, #08122B 300px, #060C1D 75%, #050915 100%);
   border: 1px solid rgba(160, 200, 255, 0.14);
   box-shadow: 0 30px 70px -30px rgba(23, 101, 232, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
   color: #fff;
@@ -71,7 +72,8 @@
 .sb__nav {
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
-  padding: 6px calc(var(--sb-strip) + 22px) 10px 14px;
+  padding: 24px calc(var(--sb-strip) + 22px) 10px 14px; /* 24px: spazio per la curva della prima voce */
+  margin-top: -18px; /* lo spazio in più non sposta le voci */
 }
 .sb__nav::-webkit-scrollbar { display: none; }
 .sb__section + .sb__section { margin-top: 18px; position: relative; }
@@ -155,11 +157,34 @@
 
 /* voce attiva: bianca */
 .sb__item[aria-current="page"] {
-  background: linear-gradient(180deg, var(--sb-active-hi), var(--sb-active) 55%);
-  border-color: rgba(140, 190, 255, .35);
+  background: transparent; border-color: transparent; box-shadow: none;
   color: #fff; font-weight: var(--fw-semibold);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 26px -12px rgba(29, 99, 230, .9);
 }
+.sb__item { z-index: 1; }
+
+/* ---------- pillola blu che scorre (js/components/sidebar.js) ---------- */
+.sb__pill {
+  position: absolute; z-index: 0; pointer-events: none;
+  top: 0; left: 0; width: 0; height: 0;
+  border-radius: 999px;
+  background: var(--sb-active);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 12px 26px -12px rgba(29, 99, 230, .9);
+  opacity: 0; transition: opacity 200ms ease;
+}
+.sb__pill.is-on { opacity: 1; }
+/* barra aperta: attaccata alla colonna, con le due curve di raccordo */
+.app[data-nav="full"] .sb__pill { border-radius: 999px 0 0 999px; box-shadow: none; }
+.app[data-nav="full"] .sb__pill::before,
+.app[data-nav="full"] .sb__pill::after { content: ""; position: absolute; right: 0; width: 22px; height: 22px; pointer-events: none; }
+.app[data-nav="full"] .sb__pill::before { top: -22px; background: radial-gradient(circle at 0 0, transparent 21.5px, var(--sb-active) 22px); }
+.app[data-nav="full"] .sb__pill::after { bottom: -22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--sb-active) 22px); }
+/* barra chiusa: capsula che si allunga e torna cerchio */
+.app[data-nav="rail"] .sb__pill { border-radius: 23px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 22px rgba(29, 99, 230, .55); }
+/* la voce dove arriva la pillola: testo e icona compaiono con un piccolo ritardo */
+.sb__item.is-arriving .sb__ico { animation: sb-arrive 560ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.sb__item.is-arriving .sb__label { animation: sb-arrive-label 560ms ease; }
+@keyframes sb-arrive { 0%, 40% { transform: scale(.8); opacity: .5; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes sb-arrive-label { 0%, 40% { opacity: .4; transform: translateX(-4px); } 100% { opacity: 1; transform: none; } }
 .sb__item[aria-current="page"] .sb__ico { color: #fff; }
 .sb__item[aria-current="page"] .sb__badge { background: rgba(255,255,255,.95); color: var(--sb-active); box-shadow: none; }
 
@@ -197,25 +222,7 @@
   color: rgba(255,255,255,.5); white-space: nowrap;
 }
 
-/* la voce attiva si allunga fino alla striscia e ci si "fonde" con due angoli rovesciati */
-.app[data-nav="full"] .sb__item[aria-current="page"] {
-  /* un pezzo unico con la striscia: stesso colore pieno, nessun bordo, 1px sovrapposto */
-  background: var(--sb-active);
-  border: 0;
-  box-shadow: none;
-  margin-right: -13px; width: calc(100% + 13px);
-  padding-left: 9px; /* compensa il bordo tolto: il testo non si sposta */
-  border-radius: 999px 0 0 999px;
-  z-index: 2;
-}
-.app[data-nav="full"] .sb__item[aria-current="page"]::before,
-.app[data-nav="full"] .sb__item[aria-current="page"]::after {
-  content: ""; position: absolute; left: auto; right: 0; top: auto; bottom: auto;
-  width: 22px; height: 22px; border-radius: 0; pointer-events: none;
-}
-.app[data-nav="full"] .sb .sb__item[aria-current="page"]::before { content: ""; top: -22px; background: radial-gradient(circle at 0 0, transparent 21.5px, var(--sb-active) 22px); }
-.app[data-nav="full"] .sb__item[aria-current="page"]::after { bottom: -22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--sb-active) 22px); }
-.app[data-nav="full"] .sb__item[aria-current="page"] .sb__badge { margin-right: 13px; }
+
 
 /* ---------- piede ---------- */
 .sb__foot {
@@ -276,7 +283,7 @@
 .app[data-nav="rail"] .sb__head { justify-content: center; padding: 14px 0 8px; }
 .app[data-nav="rail"] .sb__toggle { display: none; }
 .app[data-nav="rail"] .sb__brand { flex: none; margin: 0 auto; gap: 0; } /* "flex: 0" lo schiacciava a larghezza zero: il logo usciva a destra */
-.app[data-nav="rail"] .sb__nav { padding: 6px 0 10px; }
+.app[data-nav="rail"] .sb__nav { padding: 24px 0 26px; }
 .app[data-nav="rail"] .sb__section + .sb__section { margin-top: 14px; }
 .app[data-nav="rail"] .sb__section + .sb__section::before { left: 26px; right: 26px; top: -8px; }
 .app[data-nav="rail"] .sb__list { align-items: center; gap: 6px; }
@@ -284,7 +291,7 @@
   width: 46px; height: 46px; padding: 0; justify-content: center; margin: 0 auto;
   border-radius: 50%;
 }
-.app[data-nav="rail"] .sb__item[aria-current="page"] { background: linear-gradient(180deg, var(--sb-active-hi), var(--sb-active)); }
+.app[data-nav="rail"] .sb__item[aria-current="page"] { background: transparent; }
 .app[data-nav="rail"] .sb .sb__item[aria-current="page"]::before {
   /* puntino di luce a sinistra della voce attiva */
   content: ""; bottom: auto; border-radius: 50%; position: absolute; left: -10px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
@@ -300,9 +307,28 @@
 .app[data-nav="rail"] .sb__foot { align-items: center; padding: 10px 0 16px; }
 .app[data-nav="rail"] .sb__today { padding: 4px; background: transparent; box-shadow: none; }
 .app[data-nav="rail"] .sb__user { padding: 0; }
-/* tooltip della barra chiusa: allineato alla nuova larghezza */
+/* il vecchio suggerimento in CSS (layout.css) non segue lo scorrimento: lo sostituisce .sb-tip */
 .app[data-nav="rail"] .sb [data-tooltip]:hover::after,
-.app[data-nav="rail"] .sb [data-tooltip]:focus-visible::after { left: calc(var(--sidebar-w-compact) + 8px); }
+.app[data-nav="rail"] .sb [data-tooltip]:focus-visible::after { content: none; }
+/* il riflesso al passaggio non c'è nella barra chiusa: ::after resta libero */
+
+/* nome accanto all'icona (barra chiusa) */
+.sb-tip {
+  position: fixed; z-index: 200; left: 0; top: 0; pointer-events: none;
+  padding: 7px 12px; border-radius: 10px;
+  background: linear-gradient(180deg, #1A3A7A, #10244F);
+  border: 1px solid rgba(120, 180, 255, .25);
+  color: #fff; font-size: 13px; font-weight: var(--fw-semibold); white-space: nowrap;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0,0,0,.2);
+  transform: translate(-6px, -50%) scale(.96); opacity: 0;
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sb-tip::before {
+  content: ""; position: absolute; left: -5px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px;
+  background: #15306A; border-left: 1px solid rgba(120, 180, 255, .25); border-bottom: 1px solid rgba(120, 180, 255, .25);
+  transform: rotate(45deg); border-radius: 0 0 0 2px;
+}
+.sb-tip.is-on { opacity: 1; transform: translate(0, -50%) scale(1); }
 
 /* ---------- telefono (drawer) ---------- */
 .app[data-nav="drawer"] .sidebar { width: min(310px, 88vw); padding: 10px; background: transparent; box-shadow: none; }
@@ -316,3 +342,27 @@
   .sb__ico, .sb__item, .sb__item::after, .sb__strip-btn, .sb__strip-main, .sb__avatar, .sb__ring, .sb__logo, .sb__today-go, .sb__round { transform: none !important; }
 }
 [data-motion="reduced"] .sb__ico, [data-motion="reduced"] .sb__item, [data-motion="reduced"] .sb__item::after { transform: none !important; }
+
+/* ---------- voci sempre intere (js: IntersectionObserver) ---------- */
+.sb__nav { position: relative; scroll-snap-type: y proximity; scroll-padding: 8px 0; }
+.sb__item { scroll-snap-align: start; }
+.sb__item.is-cut { opacity: 0; pointer-events: none; } /* niente "scale": rimpicciolita rientrerebbe e lampeggerebbe */
+.sb__item { transition-property: background, color, transform, box-shadow, border-color, opacity; }
+.sb__item.is-cut { transition-duration: 220ms; }
+/* segnale "scorri: ci sono altre voci": tra l'elenco e il piede, non copre mai una voce */
+.sb__foot { position: relative; }
+.sb__foot::before {
+  content: ""; position: absolute; top: -14px; left: 50%; z-index: 3; pointer-events: none;
+  width: 22px; height: 22px; margin-left: -11px;
+  border-radius: 50%;
+  background: rgba(57, 184, 244, .25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") center / 13px no-repeat;
+  box-shadow: 0 4px 14px -4px rgba(0,0,0,.8);
+  opacity: 0; transition: opacity 220ms ease;
+}
+.app:not([data-nav="rail"]) .sb__foot::before { left: calc(50% - (var(--sb-strip) + 8px) / 2); }
+.app[data-nav="drawer"] .sb__foot::before { left: 50%; }
+.sb__nav { padding-bottom: 26px; } /* spazio per la curva dell'ultima voce e per la freccina */
+.sb:has(.sb__nav.has-more-below) .sb__foot::before { opacity: 1; animation: sb-nudge 1.6s ease-in-out infinite; }
+@keyframes sb-nudge { 50% { transform: translateY(3px); } }
+[data-motion="reduced"] .sb__foot::before { animation: none !important; }
+

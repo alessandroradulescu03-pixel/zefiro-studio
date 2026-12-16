@@ -13,7 +13,30 @@ const reduced = () => document.documentElement.dataset.motion === 'reduced'
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1"/></svg>';
 
+/**
+ * Dopo il completamento la riga sparisce e quella sotto sale proprio dove c'è il puntatore:
+ * il suo cerchio prenderebbe l'effetto :hover (verde) e sembrerebbe già fatto.
+ * Spegniamo l'hover dei cerchi finché il puntatore non si muove davvero.
+ */
+function lockHover() {
+  const root = document.documentElement;
+  root.classList.add('zf-hover-lock');
+  let x0 = null; let y0 = null;
+  const unlock = (e) => {
+    if (e.type === 'pointermove') {
+      if (x0 === null) { x0 = e.clientX; y0 = e.clientY; return; }
+      if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 6) return;
+    }
+    root.classList.remove('zf-hover-lock');
+    document.removeEventListener('pointermove', unlock, true);
+    document.removeEventListener('pointerdown', unlock, true);
+  };
+  document.addEventListener('pointermove', unlock, true);
+  document.addEventListener('pointerdown', unlock, true);
+}
+
 export async function completeFx(checkEl) {
+  lockHover();
   const rowEl = checkEl?.closest('.crm-row, .focus__item');
   if (rowEl) rowEl.style.pointerEvents = 'none';   // niente doppi clic durante l'animazione
   if (!checkEl || !rowEl || reduced()) {

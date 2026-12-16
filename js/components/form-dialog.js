@@ -22,6 +22,7 @@
 import { html } from '../utils/dom.js';
 import { dismissOverlay } from '../utils/motion.js';
 import { icon } from './icons.js';
+import { closeFx } from './close-fx.js';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [href]';
 const BULLET = '• ';
@@ -259,7 +260,9 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
           <p class="form-error" role="alert" hidden></p>
         </div>
         <div class="modal__foot">
-          ${secondary ? html`<button type="button" class="btn modal__secondary" data-action="secondary">${icon(secondary.icon || 'check', 'icon--sm')}<span>${secondary.label}</span></button>` : ''}
+          ${secondary ? html`<button type="button" class="btn modal__secondary" data-action="secondary">
+            <span class="modal__secondary-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1"/></svg></span>
+            <span class="modal__secondary-label">${secondary.label}</span></button>` : ''}
           <button type="button" class="btn btn--ghost" data-action="cancel">Annulla</button>
           <button type="submit" class="btn btn--primary">${icon('check', 'icon--sm')}<span>${submitLabel}</span></button>
         </div>
@@ -269,7 +272,9 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
     const form = backdrop.querySelector('form');
     const errorEl = form.querySelector('.form-error');
     const submitBtn = form.querySelector('[type="submit"]');
+    const secondaryBtn = form.querySelector('[data-action="secondary"]');
     let busy = false;
+    let viaSecondary = false;   // il salvataggio è partito da "Chiudi"?
 
     /* --- api per i collegamenti tra campi (es. progetto → cliente) --- */
     const combos = {};
@@ -333,6 +338,7 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       if (event.target.closest('[data-action="cancel"]') && !busy) close(null);
       if (event.target.closest('[data-action="secondary"]') && !busy) {
         override = secondary.values || {};
+        viaSecondary = true;
         form.requestSubmit();
       }
     });
@@ -356,6 +362,7 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
         errorEl.hidden = false;
         invalid.focus();
         override = null;
+        viaSecondary = false;
         return;
       }
 
@@ -363,17 +370,26 @@ export function formDialog({ title, subtitle = '', submitLabel = 'Salva', fields
       fields.forEach((f) => { out[f.name] = readValue(f, form.elements[f.name]); });
       if (override) { Object.assign(out, override); override = null; }
 
+      const closing = viaSecondary;
+      viaSecondary = false;
       busy = true;
       submitBtn.disabled = true;
+      if (closing) { secondaryBtn?.classList.add('is-busy'); secondaryBtn?.setAttribute('aria-busy', 'true'); }
       try {
         const result = onSubmit ? await onSubmit(out) : out;
         // la sezione extra (allegati) gestisce da sola i propri errori: il record è già salvato
         if (extraCtl?.commit) await extraCtl.commit(result ?? out);
+        // "Chiudi": prima di sparire la finestra festeggia la chiusura (js/components/close-fx.js)
+        if (closing) {
+          const first = fields.find((f) => !f.type || f.type === 'text');
+          await closeFx({ modal: form, button: secondaryBtn, title: first ? out[first.name] : '' });
+        }
         busy = false;
         close(result ?? out);
       } catch (err) {
         busy = false;
         submitBtn.disabled = false;
+        secondaryBtn?.classList.remove('is-busy'); secondaryBtn?.removeAttribute('aria-busy');
         errorEl.textContent = err?.message || 'Salvataggio non riuscito.';
         errorEl.hidden = false;
       }

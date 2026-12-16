@@ -8,7 +8,7 @@
  * Quando aggiungi un file all'app, aggiungilo anche a APP_FILES e aumenta VERSION.
  */
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 const CACHE = `zefiro-app-${VERSION}`;
 
 const APP_FILES = [
@@ -23,7 +23,7 @@ const APP_FILES = [
   'assets/img/brand/zefiro-simbolo-scuro.svg', 'assets/img/brand/zefiro-simbolo.svg', 'assets/img/brand/zefiro-simbolo-trasparente.svg',
   'assets/img/brand/zefiro-logo-scuro.svg', 'assets/img/brand/zefiro-logo-chiaro.svg',
   'js/app.js',
-  'js/components/attachments.js', 'js/components/contact.js', 'js/components/empty-state.js', 'js/components/form-dialog.js', 'js/components/icons.js',
+  'js/components/attachments.js', 'js/components/close-fx.js', 'js/components/complete-fx.js', 'js/components/contact.js', 'js/components/empty-state.js', 'js/components/form-dialog.js', 'js/components/icons.js',
   'js/components/modal.js', 'js/components/motto.js', 'js/components/offline-bar.js', 'js/components/sidebar.js', 'js/components/splash.js',
   'js/components/toast.js', 'js/components/topbar.js',
   'js/config/auth.js', 'js/config/crm.js', 'js/config/domain.js', 'js/config/modules.js',

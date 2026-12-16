@@ -823,3 +823,151 @@ img, svg, video { max-width: 100%; }
 .main.mo-page { animation: zf-main-in 280ms ease-out backwards; }
 @keyframes zf-main-in { from { opacity: 0; } }
 .mo-in { animation-duration: 460ms; }
+
+/* ==========================================================
+   Cerchi "fatto": niente hover subito dopo un completamento
+   (la riga sotto sale sotto il puntatore e sembrerebbe già spuntata)
+   ========================================================== */
+html.zf-hover-lock .crm-check:not(.is-done):not(.zf-done-check):hover,
+html.zf-hover-lock .crm-check:not(.is-done):not(.zf-done-check):active {
+  border-color: rgba(140, 185, 255, .30); color: transparent; box-shadow: none; transform: none;
+}
+@media (hover: none) {   /* su telefono l'hover resta "attaccato" dopo il tocco */
+  .crm-check:not(.is-done):not(.zf-done-check):hover { border-color: rgba(140, 185, 255, .30); color: transparent; box-shadow: none; transform: none; }
+}
+
+/* ==========================================================
+   Pulsante "Chiudi" nelle finestre (segna come fatta)
+   ========================================================== */
+.modal__foot .modal__secondary {
+  position: relative; overflow: hidden; isolation: isolate;
+  height: 44px; padding: 0 20px 0 8px; gap: 10px;
+  border-radius: 999px;
+  color: #CFF7E4; font-weight: 600; letter-spacing: .01em;
+  border: 1px solid rgba(91, 224, 168, .45);
+  background: linear-gradient(135deg, rgba(91, 224, 168, .16), rgba(47, 179, 122, .08) 60%, rgba(57, 184, 244, .10));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 10px 26px -14px rgba(60, 203, 142, .9);
+  transition: transform 320ms var(--spring), box-shadow 260ms ease, border-color 220ms ease, color 220ms ease, background 260ms ease;
+}
+.modal__secondary::before { /* riempimento verde che entra da sinistra */
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(135deg, #5BE0A8, #2FB37A 55%, #1F9E8F);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.modal__secondary::after { /* riflesso che attraversa */
+  content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+}
+.modal__secondary-ico {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1.5px solid rgba(91, 224, 168, .6);
+  background: rgba(4, 36, 26, .35);
+  transition: background 260ms ease, border-color 260ms ease, transform 420ms var(--spring);
+}
+.modal__secondary-ico svg { width: 16px; height: 16px; fill: none; stroke: #5BE0A8; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; transition: stroke 260ms ease; }
+.modal__secondary-ico svg path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .modal__foot .modal__secondary:hover {
+    transform: translateY(-1px); color: #fff; border-color: rgba(91, 224, 168, .8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 0 5px rgba(60, 203, 142, .12), 0 16px 34px -14px rgba(60, 203, 142, 1);
+  }
+  .modal__secondary:hover .modal__secondary-ico { transform: rotate(-8deg) scale(1.08); border-color: rgba(255,255,255,.7); }
+  .modal__secondary:hover .modal__secondary-ico svg path { animation: zf-sec-draw 520ms cubic-bezier(0.65, 0, 0.35, 1); }
+  .modal__secondary:hover::after { animation: zf-sec-sheen 900ms ease; }
+}
+.modal__foot .modal__secondary:active { transform: scale(.96); }
+@keyframes zf-sec-draw { from { stroke-dashoffset: 1; } }
+@keyframes zf-sec-sheen { to { transform: translateX(380%) skewX(-18deg); } }
+
+/* in salvataggio: il cerchio gira */
+.modal__secondary.is-busy { pointer-events: none; }
+.modal__secondary.is-busy .modal__secondary-ico { border-color: rgba(91, 224, 168, .25); border-top-color: #5BE0A8; animation: auth-spin 700ms linear infinite; }
+.modal__secondary.is-busy .modal__secondary-ico svg { opacity: 0; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+
+/* fatto: si riempie di verde e la spunta si ridisegna */
+.modal__foot .modal__secondary.is-done { color: #04241A; border-color: transparent; pointer-events: none; box-shadow: 0 0 0 6px rgba(60, 203, 142, .16), 0 16px 34px -12px rgba(60, 203, 142, 1); }
+.modal__secondary.is-done::before { transform: scaleX(1); }
+.modal__secondary.is-done .modal__secondary-ico { background: #fff; border-color: #fff; animation: zf-check-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.modal__secondary.is-done .modal__secondary-ico svg { stroke: #1F9E6E; }
+.modal__secondary.is-done .modal__secondary-ico svg path { stroke-dashoffset: 1; animation: zf-draw 380ms cubic-bezier(0.65, 0, 0.35, 1) 160ms forwards; }
+
+/* telefono: pulsante a tutta larghezza, contenuto ben centrato */
+@media (max-width: 760px) {
+  .modal__foot .modal__secondary { width: 100%; height: 50px; padding: 0 18px; justify-content: center; }
+}
+
+/* ==========================================================
+   Animazione di chiusura (js/components/close-fx.js)
+   ========================================================== */
+.modal.is-closing-fx { animation: zf-close-modal 520ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important; pointer-events: none; }
+@keyframes zf-close-modal { to { transform: scale(.93) translateY(10px); filter: blur(7px) saturate(.7); opacity: .28; } }
+
+.zf-close-fx {
+  position: fixed; inset: 0; z-index: calc(var(--z-modal) + 5);
+  display: grid; place-items: center; padding: 24px;
+  pointer-events: none; overflow: hidden;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.zf-close-fx::before { /* bagliore al centro */
+  content: ""; position: absolute; left: 50%; top: 50%; width: min(560px, 140vw); aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(.4); opacity: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(60, 203, 142, .30), rgba(57, 184, 244, .14) 55%, transparent);
+  transition: transform 900ms var(--glide), opacity 500ms ease;
+}
+.zf-close-fx.is-in::before { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+.zf-close-fx__card {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; width: min(340px, 100%);
+  opacity: 0; transform: translateY(18px) scale(.9); filter: blur(8px);
+  transition: opacity 420ms ease, transform 620ms var(--spring), filter 420ms ease;
+}
+.zf-close-fx.is-in .zf-close-fx__card { opacity: 1; transform: none; filter: none; }
+.zf-close-fx.is-out .zf-close-fx__card { opacity: 0; transform: translateX(90px) skewX(-8deg) scale(.96); filter: blur(10px); transition: opacity 420ms ease, transform 520ms cubic-bezier(.55, 0, .7, .4), filter 420ms ease; }
+.zf-close-fx.is-out::before { opacity: 0; transition: opacity 400ms ease; }
+
+.zf-close-fx__badge { position: relative; display: grid; place-items: center; width: 116px; height: 116px; margin-bottom: 8px; }
+.zf-close-fx__disc {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), transparent 45%), linear-gradient(135deg, #5BE0A8, #2FB37A 45%, #1D9BB5 80%, #1D63E6);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 0 0 8px rgba(60, 203, 142, .14), 0 24px 60px -16px rgba(60, 203, 142, .95), 0 0 70px rgba(57, 184, 244, .45);
+  transform: scale(0);
+}
+.zf-close-fx.is-in .zf-close-fx__disc { animation: zf-close-disc 720ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms forwards; }
+@keyframes zf-close-disc { 0% { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+.zf-close-fx__disc svg { width: 56px; height: 56px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; filter: drop-shadow(0 2px 6px rgba(4, 36, 26, .5)); }
+.zf-close-fx__disc svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.zf-close-fx.is-in .zf-close-fx__disc svg path { animation: zf-draw 460ms cubic-bezier(0.65, 0, 0.35, 1) 460ms forwards; }
+.zf-close-fx__ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(91, 224, 168, .9); opacity: 0; }
+.zf-close-fx.is-in .zf-close-fx__ring { animation: zf-close-ring 1100ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both; }
+.zf-close-fx.is-in .zf-close-fx__ring--2 { border-color: rgba(57, 184, 244, .85); animation-delay: 560ms; animation-duration: 1300ms; }
+@keyframes zf-close-ring { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(2.1); opacity: 0; } }
+
+.zf-close-fx__title {
+  margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 8vw, 40px); letter-spacing: -.03em; line-height: 1;
+  background: linear-gradient(90deg, #fff, #BDF5DC 45%, #9BE3FF); -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 0; transform: translateY(10px);
+}
+.zf-close-fx__text {
+  margin: 0; max-width: 100%; font-size: 16px; color: #C9D8F2;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  opacity: 0; transform: translateY(10px);
+}
+.zf-close-fx.is-in .zf-close-fx__title { animation: zf-close-rise 520ms var(--glide) 520ms forwards; }
+.zf-close-fx.is-in .zf-close-fx__text { animation: zf-close-rise 520ms var(--glide) 640ms forwards; }
+@keyframes zf-close-rise { to { opacity: 1; transform: none; } }
+
+.zf-close-fx__gust {
+  position: absolute; left: -45%; top: var(--y); width: 45%; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(155, 227, 255, .9), #fff, transparent);
+  filter: drop-shadow(0 0 6px rgba(57, 184, 244, .9));
+}
+.zf-close-fx.is-in .zf-close-fx__gust { animation: zf-close-gust 1100ms cubic-bezier(.45, 0, .25, 1) var(--d) both; }
+.zf-close-fx.is-out .zf-close-fx__gust { animation: zf-close-gust 700ms cubic-bezier(.45, 0, .25, 1) var(--d) both; }
+@keyframes zf-close-gust { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateX(340%); opacity: 0; } }
+
+.zf-close-fx__spark { position: fixed; z-index: calc(var(--z-modal) + 6); width: 5px; height: 5px; border-radius: 50%; pointer-events: none; }
